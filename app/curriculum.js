@@ -8,8 +8,6 @@ export function makeCurriculum(config) {
   return {
     config,
     themes: config.themes,
-    sections: config.sections,
-    section: (key) => config.sections.find((s) => s.key === key) || null,
     specCodes: config.spec_codes,
     spec: (code) => specs.get(code) || null,
     specTitle: (code) => (specs.get(code) || {}).title || "",

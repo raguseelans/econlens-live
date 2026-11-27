@@ -1,7 +1,7 @@
 // Builds an article page from the block list. It contains no article content of its own.
 import { BLOCKS } from "../blocks/index.js";
 import { heroHtml, mountHero } from "./hero.js";
-import { articleHref, sectionHref } from "../router.js";
+import { articleHref, homeHref } from "../router.js";
 import { esc } from "../util.js";
 
 let spy = null;
@@ -35,7 +35,7 @@ export async function renderArticle(ctx, id) {
     ctx.renderTeacherBar(null);
     app.innerHTML =
       '<div class="dash" style="padding-top:0"><p class="empty">That article could not be found. It may not be published yet. <a href="' +
-      sectionHref("apply") +
+      homeHref() +
       '">Back to all articles</a></p></div>';
     return;
   }
@@ -46,7 +46,7 @@ export async function renderArticle(ctx, id) {
   const parts = BLOCKS.map((b) => ({ b, html: b.render(art, ctx) })).filter((p) => p.html);
   app.innerHTML =
     '<div class="layout"><nav class="toc no-print" aria-label="Contents"><a class="back" href="' +
-    sectionHref("apply") +
+    homeHref() +
     '">&larr; All articles</a><p>On this page</p>' +
     parts
       .map(

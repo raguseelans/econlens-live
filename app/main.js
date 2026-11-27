@@ -7,7 +7,6 @@ import { esc } from "./util.js";
 import { renderAccount, initLogin } from "./components/chrome.js";
 import { renderTeacherBar } from "./components/teacher.js";
 import { renderHome } from "./components/home.js";
-import { renderSectionNav, renderLanding, renderSoon } from "./components/sections.js";
 import { renderArticle } from "./components/article.js";
 
 const ctx = {
@@ -20,14 +19,11 @@ const ctx = {
 };
 
 async function render() {
-  const route = currentRoute(ctx.cur.sections.map((s) => s.key));
+  const route = currentRoute();
   document.body.dataset.colour = "";
   renderAccount(ctx);
-  renderSectionNav(ctx, route.name === "article" ? "apply" : route.key);
   if (route.name === "article") await renderArticle(ctx, route.id);
-  else if (route.name === "landing") renderLanding(ctx);
-  else if (route.key === "apply") renderHome(ctx);
-  else renderSoon(ctx, route.key);
+  else renderHome(ctx);
 }
 
 async function start() {
