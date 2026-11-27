@@ -1,4 +1,4 @@
-// Hash routes: "#/" is the home page (Economics in the news), "#/a/<id>" is an article.
+// Hash routes: "#/" is the home page (the article list), "#/a/<id>" is an article.
 // Any other address falls back to the home page.
 
 export function currentRoute() {
