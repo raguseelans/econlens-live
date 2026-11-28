@@ -1572,6 +1572,22 @@ a.specrow:hover {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* the shortcut buttons sit in their own row under the search and filters */
+.filterlinks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.filterlinks .linkbtn {
+  flex: 1 1 100%;
+}
+@media (min-width: 680px) {
+  .filterlinks .linkbtn {
+    flex: 0 0 auto;
+    padding-inline: 1.1rem;
+  }
+}
 .filters a.linkbtn {
   text-decoration: none;
   text-align: center;

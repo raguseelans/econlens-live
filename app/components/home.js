@@ -125,9 +125,11 @@ export function renderHome(ctx) {
           "All statuses",
         )}</select>`
       : "") +
+    '<div class="filterlinks">' +
     `<a class="linkbtn" href="${specHref()}">${esc(cur.label("browse_spec"))}</a>` +
     `<a class="linkbtn" href="${digestHref()}">${esc(cur.label("weekly_digest"))}</a>` +
     `<button type="button" class="linkbtn" id="fclear" hidden>${esc(cur.label("clear_filters"))}</button>` +
+    "</div>" +
     '</div><p class="count" id="count"></p><div class="picker" id="cards"></div></div>';
   const bind = (id, key) => {
     const el = document.getElementById(id);
