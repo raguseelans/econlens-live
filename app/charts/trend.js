@@ -1,10 +1,10 @@
 // Line or step chart over time. Series points are [label, value]; a label is an ISO date or the
 // article's own wording (for example "Mar 2026").
 import { esc, fmtNum } from "../util.js";
-import { niceScale, wrapLabel } from "./scale.js";
+import { axisMargin, niceScale, wrapLabel } from "./scale.js";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const COLOURS = ["var(--accent)", "var(--hi)", "#56656e"];
+const COLOURS = ["var(--accent)", "var(--hi)", "var(--series3)"];
 const monthYear = (iso) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
@@ -18,6 +18,28 @@ export function trendSeries(t) {
     .filter((s) => s.points.length >= 2);
 }
 
+// One plain sentence per series saying where the line started and ended, worked out from the figures
+// themselves, so the finding is readable without studying the chart.
+export function trendTakeaway(t, series, cur) {
+  const unit = t.unit || "";
+  const when = (l) => (ISO.test(l) ? monthYear(l) : l);
+  return series
+    .map((s) => {
+      const f = s.points[0],
+        l = s.points[s.points.length - 1];
+      const key =
+        l[1] > f[1] ? "chart_trend_up" : l[1] < f[1] ? "chart_trend_down" : "chart_trend_flat";
+      return cur.label(key, {
+        subject: s.name || cur.label("chart_subject_default"),
+        from: fmtNum(f[1], unit),
+        from_date: when(f[0]),
+        to: fmtNum(l[1], unit),
+        to_date: when(l[0]),
+      });
+    })
+    .join(" ");
+}
+
 export function trendLegend(series) {
   if (series.length < 2) return "";
   return (
@@ -27,14 +49,13 @@ export function trendLegend(series) {
   );
 }
 
-export function trendChart(t, series) {
-  const W = 720,
-    H = 310,
-    L = 56,
-    R = 34,
+export function trendChart(t, series, compact = false) {
+  // compact: a phone-sized drawing (320 units wide) so text stays readable without scrolling sideways
+  const W = compact ? 320 : 720,
+    H = compact ? 270 : 310,
+    R = compact ? 24 : 34,
     T = 30,
     B = 52,
-    pw = W - L - R,
     ph = H - T - B,
     unit = t.unit || "";
   const labels = [],
@@ -49,6 +70,8 @@ export function trendChart(t, series) {
   const ref = t.reference && typeof t.reference.value === "number" ? t.reference.value : null;
   if (ref !== null) vals.push(ref);
   const sc = niceScale(Math.min(...vals), Math.max(...vals));
+  const L = axisMargin(sc, unit, compact, 56, 44),
+    pw = W - L - R;
   const xs = {};
   let d0 = 0,
     d1 = 0;
@@ -86,14 +109,18 @@ export function trendChart(t, series) {
     const yr0 = new Date(d0).getFullYear(),
       yr1 = new Date(d1).getFullYear();
     if (yr1 - yr0 >= 3) {
-      const every = yr1 - yr0 > 8 ? 2 : 1;
+      const every = compact
+        ? Math.ceil((yr1 - yr0) / Math.max(2, Math.floor(pw / 48)))
+        : yr1 - yr0 > 8
+          ? 2
+          : 1;
       for (let yr = yr0; yr <= yr1; yr += every) {
         const xx = L + ((new Date(yr, 0, 1).getTime() - d0) / (d1 - d0 || 1)) * pw;
         if (xx >= L - 1 && xx <= W - R + 1)
           out += `<text class="axis" x="${Math.max(L, xx)}" y="${H - 18}" text-anchor="middle">${yr}</text>`;
       }
     } else {
-      const step = Math.ceil(labels.length / 7);
+      const step = Math.ceil(labels.length / (compact ? 3 : 7));
       labels.forEach((l, i) => {
         if (i % step === 0)
           out += `<text class="axis" x="${xs[l]}" y="${H - 18}" text-anchor="middle">${esc(monthYear(l))}</text>`;
@@ -134,8 +161,10 @@ export function trendChart(t, series) {
       out += `<circle cx="${xs[p[0]]}" cy="${y(p[1])}" r="${end ? 4.5 : 3.5}" style="fill:${col}"/>`;
       const showLabel = series.length === 1 ? few || end : i === s.points.length - 1;
       if (showLabel) {
-        const above = si === 0 || series.length === 1;
-        out += `<text class="callout" x="${xs[p[0]]}" y="${y(p[1]) + (above ? -11 : 20)}" text-anchor="${i === s.points.length - 1 ? "end" : i === 0 ? "start" : "middle"}">${esc(fmtNum(p[1], unit))}</text>`;
+        // End labels show the value in the line's colour; the legend (above the chart) names the lines.
+
+        const dy = series.length === 1 ? -11 : [-11, 20, 36][si];
+        out += `<text class="callout" x="${xs[p[0]]}" y="${y(p[1]) + dy}" text-anchor="${i === s.points.length - 1 ? "end" : i === 0 ? "start" : "middle"}"${series.length > 1 ? ` style="fill:${col}"` : ""}>${esc(fmtNum(p[1], unit))}</text>`;
       }
     });
   });

@@ -2,7 +2,7 @@
 import { BLOCKS } from "../blocks/index.js";
 import { heroHtml, mountHero } from "./hero.js";
 import { articleHref, homeHref } from "../router.js";
-import { esc } from "../util.js";
+import { esc, jumpToSection } from "../util.js";
 
 let spy = null;
 
@@ -13,8 +13,15 @@ function watchSections(app) {
   spy = new IntersectionObserver(
     (entries) => {
       entries.forEach((en) => {
-        if (en.isIntersecting)
-          links.forEach((l) => l.classList.toggle("active", l.dataset.scroll === en.target.id));
+        if (!en.isIntersecting) return;
+        links.forEach((l) => {
+          const on = l.dataset.scroll === en.target.id;
+          l.classList.toggle("active", on);
+          // On a phone the contents bar scrolls sideways: keep the current section's pill in view.
+          const bar = l.parentElement;
+          if (on && bar.scrollWidth > bar.clientWidth)
+            bar.scrollTo({ left: l.offsetLeft - (bar.clientWidth - l.offsetWidth) / 2 });
+        });
       });
     },
     { rootMargin: "-25% 0px -65% 0px" },
@@ -51,17 +58,20 @@ export async function renderArticle(ctx, id) {
     parts
       .map(
         (p) =>
-          `<a href="${articleHref(art.id)}" data-scroll="sec-${p.b.id}">${esc(ctx.cur.label(p.b.navKey))}</a>`,
+          `<a href="${articleHref(art.id, "sec-" + p.b.id)}" data-scroll="sec-${p.b.id}">${esc(ctx.cur.label(p.b.navKey))}</a>`,
       )
       .join("") +
     "</nav>" +
     `<main>${heroHtml(art, ctx)}${parts.map((p) => p.html).join("")}</main></div>`;
 
   app.querySelectorAll("nav.toc a[data-scroll]").forEach((l) => {
+    // A real link: it changes the address, so Back and a reload return to that section. Choosing the section
+    // that is already in the address changes nothing, so scroll to it by hand.
     l.onclick = (e) => {
-      e.preventDefault();
-      const el = document.getElementById(l.dataset.scroll);
-      if (el) el.scrollIntoView();
+      if (location.hash === l.getAttribute("href")) {
+        e.preventDefault();
+        jumpToSection(l.dataset.scroll);
+      }
     };
   });
   document.getElementById("printbtn").onclick = () => window.print();

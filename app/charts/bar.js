@@ -1,25 +1,44 @@
 // Bar chart: 2 to 6 figures, negative values allowed.
 import { esc, fmtNum } from "../util.js";
-import { niceScale, wrapLabel } from "./scale.js";
+import { axisMargin, niceScale, wrapLabel } from "./scale.js";
 
 let count = 0;
 
-export function barChart(c) {
+// The highest and lowest bars in words, worked out from the figures.
+export function barTakeaway(c, cur) {
+  const vals = c.values;
+  if (vals.length < 2) return "";
+  const hi = vals.indexOf(Math.max(...vals)),
+    lo = vals.indexOf(Math.min(...vals));
+  if (hi === lo) return "";
+  const unit = c.unit || "";
+  return cur.label("chart_bar_range", {
+    high_label: c.labels[hi],
+    high: fmtNum(vals[hi], unit),
+    low_label: c.labels[lo],
+    low: fmtNum(vals[lo], unit),
+  });
+}
+
+export function barChart(c, compact = false) {
   const vals = c.values,
     n = vals.length,
     unit = c.unit || "";
-  const W = 720,
-    L = 68,
-    R = 16,
+  // compact: a phone-sized drawing (320 units wide) so text stays readable without scrolling sideways
+  const W = compact ? 320 : 720,
+    R = compact ? 10 : 16,
     T = 30,
-    pw = W - L - R;
+    sc = niceScale(Math.min(...vals), Math.max(...vals)),
+    L = axisMargin(sc, unit, compact, 68, 46),
+    pw = W - L - R,
+    minChars = compact ? 6 : 9,
+    charW = compact ? 6.2 : 7;
   const maxLines = Math.max(
-    ...c.labels.map((l) => wrapLabel(l, Math.max(9, Math.floor(pw / n / 7))).length),
+    ...c.labels.map((l) => wrapLabel(l, Math.max(minChars, Math.floor(pw / n / charW))).length),
   );
   const B = 34 + maxLines * 15,
     H = 240 + B - 34,
     ph = H - T - B;
-  const sc = niceScale(Math.min(...vals), Math.max(...vals));
   const y = (v) => T + ((sc.hi - v) / (sc.hi - sc.lo)) * ph;
   const gid = "g" + ++count;
   let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((c.title || "Bar chart") + ": " + c.labels.map((l, i) => l + " " + fmtNum(vals[i], unit)).join("; "))}">`;
@@ -31,8 +50,8 @@ export function barChart(c) {
       `<text class="axis" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${esc(fmtNum(v, unit))}</text>`;
   }
   const slot = pw / n,
-    bw = Math.min(96, slot * 0.58),
-    maxChars = Math.max(9, Math.floor(slot / 7));
+    bw = Math.min(compact ? 64 : 96, slot * 0.58),
+    maxChars = Math.max(minChars, Math.floor(slot / charW));
   vals.forEach((val, i) => {
     const x = L + slot * i + (slot - bw) / 2,
       y0 = y(0),

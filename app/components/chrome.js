@@ -3,11 +3,17 @@ import { toggleMode } from "../theme.js";
 
 export function renderAccount(ctx) {
   const el = document.getElementById("account");
+  // The theme switch is an icon (half-filled circle); the teacher login lives in the page footer.
   el.innerHTML =
-    '<button class="linkbtn" id="modebtn" type="button" aria-label="Switch between light and dark mode">Switch light / dark</button>' +
+    '<button class="linkbtn iconbtn" id="modebtn" type="button" aria-label="Switch between light and dark mode" title="Switch between light and dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>' +
     (ctx.store.isTeacher()
       ? '<button class="linkbtn" id="logout" type="button">Log out of teacher view</button>'
-      : '<button class="linkbtn" id="login-open" type="button">Teacher login</button>');
+      : "");
+  const foot = document.getElementById("footer-account");
+  if (foot)
+    foot.innerHTML = ctx.store.isTeacher()
+      ? ""
+      : '<button class="linkbtn" id="login-open" type="button">Teacher login</button>';
   document.getElementById("modebtn").onclick = toggleMode;
   const out = document.getElementById("logout"),
     open = document.getElementById("login-open");

@@ -8,6 +8,8 @@ export function heroHtml(art, ctx) {
   const theme = m ? cur.themeOf(m.primary) : null;
   const status = art.state && art.state.status;
   const link = safeUrl(meta.url);
+  // Mapping confidence and review status are for teachers. Students get the spec chips and one quiet line.
+  const teacher = ctx.isTeacher();
 
   let chips = "";
   if (m) {
@@ -19,12 +21,12 @@ export function heroHtml(art, ctx) {
         ? `<button type="button" class="${cls} has-pts" data-code="${esc(c)}" aria-expanded="false" title="${esc(cur.config.site.points_hint)}">${label}</button>`
         : `<span class="${cls}">${label}</span>`;
     });
-    if (has(m.confidence_band)) {
+    if (teacher && has(m.confidence_band)) {
       const n = typeof m.confidence === "number" ? ` (${Math.round(m.confidence * 100)}%)` : ""; // numeric score exists only in teacher files
       chips += `<span class="chip">${esc(cur.label("mapping_confidence", { band: m.confidence_band }))}${esc(n)}</span>`;
     }
   }
-  if (status)
+  if (teacher && status)
     chips += `<span class="status ${esc(status)}" style="margin-left:0">${esc(cur.status(status).label)}</span>`;
 
   let intro = "";
@@ -35,8 +37,10 @@ export function heroHtml(art, ctx) {
     intro += `<p><b>${esc(cur.label("not_relevant_note"))}</b> ${esc(art.relevance.reason)}</p>`;
 
   const site = cur.config.site;
-  let banner =
-    status === "approved"
+  const quietReview = status === "approved" && !teacher; // students see "reviewed" inside the source line
+  let banner = quietReview
+    ? ""
+    : status === "approved"
       ? `<p class="banner reviewed">${esc(site.banner_reviewed)}</p>`
       : `<p class="banner">${esc(site.banner_unreviewed)}</p>`;
   if (!link && ctx.isTeacher())
@@ -47,7 +51,7 @@ export function heroHtml(art, ctx) {
     '<header class="hero">' +
     (theme ? `<p class="eyebrow">${esc(theme.label)} &middot; ${esc(m.primary)}</p>` : "") +
     `<div class="chips">${chips}</div><ul class="ptlist" hidden></ul><h1>${esc(meta.headline)}</h1>` +
-    `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}</p>${intro}${banner}` +
+    `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}${quietReview ? " " + esc(site.banner_reviewed) + "." : ""}</p>${intro}${banner}` +
     '<div class="toolbar no-print">' +
     (link
       ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(cur.label("read_full"))} &#8599;</a>`

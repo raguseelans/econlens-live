@@ -47,6 +47,45 @@ function copyText(text, done) {
   else fallback();
 }
 
+// A handout is the questions only, or the questions with their answers, printed without the rest of the page.
+export function printHandout(art, cur, withAnswers) {
+  const undo = [];
+  const answers = [...document.querySelectorAll(".answer")];
+  answers.forEach((a) => {
+    undo.push([a, a.hidden]);
+    a.hidden = !withAnswers;
+  });
+  if (withAnswers)
+    document.querySelectorAll(".mcq").forEach((q) => {
+      const ex = q.querySelector(".explain"),
+        key = q.querySelector(`.opt[data-k="${q.dataset.answer}"]`),
+        mk = key.querySelector(".mk");
+      const before = [ex.hidden, ex.textContent, mk.textContent, key.className];
+      ex.textContent = q.dataset.expl;
+      ex.hidden = false;
+      mk.textContent = cur.label("mcq_marker_correct");
+      key.classList.add("correct");
+      undo.push([q, before, ex, key, mk]);
+    });
+  document.body.dataset.handout = withAnswers ? "answers" : "questions";
+  const done = () => {
+    delete document.body.dataset.handout;
+    undo.forEach((u) => {
+      if (u.length === 2) u[0].hidden = u[1];
+      else {
+        const [, b, ex, key, mk] = u;
+        ex.hidden = b[0];
+        ex.textContent = b[1];
+        mk.textContent = b[2];
+        key.className = b[3];
+      }
+    });
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+
 export function renderTeacherBar(ctx, art) {
   const bar = document.getElementById("teacherbar"),
     { store, cur } = ctx;
@@ -70,22 +109,32 @@ export function renderTeacherBar(ctx, art) {
       ); // a main code needs a tagged point in it
       html +=
         '<label>Edit mapping <select id="mapsel"><option value="">Choose a spec code</option>' +
-        codes
-          .map(
-            (s) =>
-              `<option value="${esc(s.code)}"${s.code === art.mapping.primary ? " selected" : ""}>${esc(s.code + " " + s.title)}</option>`,
-          )
+        cur.themes
+          .map((t) => {
+            const inTheme = codes.filter((s) => s.theme === t.id);
+            return inTheme.length
+              ? `<optgroup label="${esc(t.label + " " + t.name)}">` +
+                  inTheme
+                    .map(
+                      (s) =>
+                        `<option value="${esc(s.code)}"${s.code === art.mapping.primary ? " selected" : ""}>${esc(s.code + " " + s.title)}</option>`,
+                    )
+                    .join("") +
+                  "</optgroup>"
+              : "";
+          })
           .join("") +
         "</select></label>";
     }
     html +=
-      '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>';
+      '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
+      '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
   html += "</div>";
   if (changes) {
     html +=
       `<p class="note">${plural(changes, "change")} saved in this browser only. ` +
-      '<button class="linkbtn inline" id="dlreview">Download review file</button> and give it to the review tool, or ' +
+      '<button class="linkbtn inline" id="dlreview">Download review file</button> or <button class="linkbtn inline" id="copyreview">copy it</button> and give it to the review tool, or ' +
       '<button class="linkbtn inline" id="clearreview">clear local changes</button>.</p>';
   }
   bar.innerHTML = html + "</div>";
@@ -116,6 +165,16 @@ export function renderTeacherBar(ctx, art) {
       });
   const p = document.getElementById("tprint");
   if (p) p.onclick = () => window.print();
+  const hq = document.getElementById("hand-q"),
+    ha = document.getElementById("hand-a");
+  if (hq) hq.onclick = () => printHandout(art, cur, false);
+  if (ha) ha.onclick = () => printHandout(art, cur, true);
+  const cr = document.getElementById("copyreview");
+  if (cr)
+    cr.onclick = () =>
+      copyText(store.reviewFileText(), (ok) => {
+        cr.textContent = ok ? "copied" : "copy failed";
+      });
   const dl = document.getElementById("dlreview");
   if (dl)
     dl.onclick = () => {

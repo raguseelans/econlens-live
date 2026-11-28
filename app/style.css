@@ -1,6 +1,7 @@
 /* EconLens. Tokens follow the reference dashboard. html[data-mode] is "dark" (default) or "light".
    Each colour key from the curriculum (blue, green, orange, purple) has its own accent in both modes; [data-colour] sets it. */
 :root {
+  --series3: #56656e;
   color-scheme: light;
   --bg: #eef1f4;
   --surface: #ffffff;
@@ -68,6 +69,7 @@
 
 /* dark mode: neutral values from the reference dashboard, plus a tinted dark palette per theme */
 html[data-mode="dark"] {
+  --series3: #aab6bf; /* third chart line: 3:1 or more against the dark panels */
   color-scheme: dark;
   --bg: #0e1013;
   --surface: #181c21;
@@ -520,7 +522,7 @@ p {
   border-color: var(--accent);
 }
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 .btn.primary {
@@ -749,9 +751,29 @@ header.hero::before {
 }
 .chart-wrap svg {
   display: block;
-  min-width: 520px;
   width: 100%;
   height: auto;
+}
+/* two drawings of each chart: wide on desktop, a phone-sized one (320 units) on small screens, so the
+   text stays readable and nothing is cut off. Hiding one with display:none also hides it from screen readers. */
+.chart-narrow {
+  display: none;
+}
+@media (max-width: 600px) {
+  .chart-wide {
+    display: none;
+  }
+  .chart-narrow {
+    display: block;
+  }
+}
+.chart-takeaway {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: -0.2rem 0 0.9rem;
+  max-width: none;
 }
 .chart-caption {
   font-family: var(--sans);
@@ -1061,7 +1083,7 @@ dl.terms dd {
     border-color 0.15s,
     box-shadow 0.15s;
 }
-.opt:hover:not(:disabled) {
+.opt:hover:not([aria-disabled="true"]) {
   border-color: var(--accent);
 }
 .opt .l {
@@ -1077,8 +1099,16 @@ dl.terms dd {
   background: var(--bad-soft);
   border-color: var(--bad);
 }
-.opt:disabled {
+.opt[aria-disabled="true"] {
   cursor: default;
+}
+.opt .otxt {
+  flex: 1;
+}
+.opt .mk {
+  font: 600 0.8rem var(--sans);
+  white-space: nowrap;
+  align-self: center;
 }
 .explain {
   font-family: var(--sans);
@@ -1144,6 +1174,20 @@ textarea:focus {
   font: 600 0.85rem var(--mono);
   color: var(--accent);
   white-space: nowrap;
+}
+/* phones: the label goes above its points instead of in a squeezed side column */
+@media (max-width: 600px) {
+  .ao {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .ao b {
+    white-space: normal;
+    margin-top: 0.7rem;
+  }
+  .ao b:first-child {
+    margin-top: 0;
+  }
 }
 .ao b small {
   display: block;
@@ -1234,22 +1278,44 @@ dialog .row {
     grid-template-columns: 1fr;
     gap: 1rem;
   }
+  /* a phone: the contents become one row of pills that stays at the top while you read */
   nav.toc {
-    position: static;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.4rem;
+    overflow-x: auto;
+    padding: 0.5rem 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  nav.toc::-webkit-scrollbar {
+    display: none;
   }
   nav.toc p {
-    width: 100%;
+    display: none;
   }
   nav.toc a,
   nav.toc a.active {
+    flex: 0 0 auto;
+    white-space: nowrap;
     border: 1px solid var(--line);
     border-radius: 999px;
     padding: 0.25rem 0.7rem;
     background: var(--surface);
     color: var(--ink);
+  }
+  nav.toc a.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  /* so a section's heading is not hidden under the bar when you jump to it */
+  main section[id^="sec-"] {
+    scroll-margin-top: 5.5rem;
   }
   nav.toc a.back {
     border-color: transparent;
@@ -1278,6 +1344,36 @@ dialog .row {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  .spectheme summary,
+  .specrow,
+  .brand,
+  .filters select,
+  .tick,
+  .chartdata summary,
+  .iconbtn,
+  .gloss,
+  .glosspop .gx,
+  .flash summary,
+  footer.site .linkbtn {
+    min-height: 44px;
+  }
+  .iconbtn {
+    min-width: 44px;
+  }
+  .gloss {
+    padding-block: 0.6rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* an inline link ignores min-height, so grow its tap area with padding instead */
+  .chart-caption a {
+    padding-block: 0.65rem;
+  }
+  .tick {
+    align-items: center;
   }
 }
 
@@ -1363,6 +1459,22 @@ dialog .row {
   .answer[hidden] {
     display: none !important;
   }
+  /* a teacher handout prints only the practice questions (with or without answers) */
+  body[data-handout] .hero,
+  body[data-handout] main > section:not(#sec-practice),
+  body[data-handout] .pprog,
+  body[data-handout] .mprog {
+    display: none !important;
+  }
+  body[data-handout="answers"] .explain {
+    display: block !important;
+  }
+  body[data-handout] .selfscore,
+  body[data-handout] .selftotal,
+  body[data-handout] .chartdata,
+  body[data-handout] .flash {
+    display: none !important;
+  }
   a {
     color: inherit;
     text-decoration: none;
@@ -1399,4 +1511,390 @@ dialog .row {
 }
 .level ul li {
   margin-bottom: 0.2rem;
+}
+
+/* the code in a card's spec tag leads the line */
+.tag .code {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+/* browse by spec: one folding section per theme, a row per spec code */
+.spectheme {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin: 0 0 0.8rem;
+}
+.spectheme summary {
+  cursor: pointer;
+  padding: 0.8rem 1rem;
+  font-family: var(--sans);
+}
+.speclist {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.6rem;
+}
+.specrow {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto;
+  gap: 0.2rem 0.7rem;
+  align-items: baseline;
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  font-family: var(--sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+a.specrow:hover {
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.specrow .code {
+  font: 600 0.85rem var(--mono);
+  color: var(--accent);
+}
+.specrow .scount {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.specrow.empty {
+  opacity: 0.55;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.filters a.linkbtn {
+  text-decoration: none;
+  text-align: center;
+}
+.dash nav .back {
+  display: inline-block;
+  margin: 0.8rem 0 0.4rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .specrow {
+    grid-template-columns: 3.6rem 1fr;
+  }
+  .specrow .scount:not(.vh) {
+    grid-column: 2;
+  }
+}
+
+/* practice: progress, review and self-marking */
+.pprog {
+  font: 0.85rem var(--sans);
+  color: var(--muted);
+  margin: -0.2rem 0 1rem;
+}
+.mprog {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.8rem;
+}
+.mprog li {
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  border: 2px solid var(--line);
+}
+.mprog li.now {
+  border-color: var(--accent);
+}
+.mprog li.ok {
+  background: var(--good);
+  border-color: var(--good);
+}
+.mprog li.no {
+  border-color: var(--bad);
+  background: repeating-linear-gradient(45deg, var(--bad) 0 4px, transparent 4px 8px);
+}
+.rvhead {
+  font: 600 0.78rem var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 1rem 0 0.4rem;
+}
+.review {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.review li {
+  display: grid;
+  gap: 0.15rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--good);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+.review li.no {
+  border-left-color: var(--bad);
+}
+.review li b {
+  font-size: 0.8rem;
+}
+.review .rl {
+  color: var(--muted);
+}
+.revealrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+.tick {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.tick input {
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.28rem;
+  accent-color: var(--accent);
+}
+.selftotal {
+  font: 600 0.95rem var(--sans);
+  margin: 0.8rem 0 0;
+}
+
+/* practice: select an option, then check it; the student's own mark and level */
+.opt.sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.35);
+}
+.selfscore {
+  margin-top: 1.2rem;
+  display: grid;
+  gap: 0.8rem;
+  font-family: var(--sans);
+}
+.selfscore input[type="number"] {
+  width: 4.5rem;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.levelpick {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem 0.7rem;
+  margin: 0;
+}
+.levelpick legend {
+  font-size: 0.9rem;
+  padding: 0 0.3rem;
+}
+.levelpick .tick input {
+  margin-top: 0.2rem;
+}
+
+/* the figures behind a chart */
+.chartdata {
+  margin-top: 0.8rem;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+.chartdata summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 0.3rem 0;
+}
+.chartdata .tablewrap {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0.5rem 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.chartdata table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.chartdata th,
+.chartdata td {
+  text-align: left;
+  padding: 0.35rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.chartdata thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+/* ---------- reading size, glossary, flashcards, related, lead card, digest, top bar ---------- */
+#sec-summary p {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.gloss {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px dotted var(--accent);
+  padding: 0;
+  cursor: help;
+}
+.gloss:hover,
+.gloss[aria-expanded="true"] {
+  background: rgba(var(--accent-rgb), 0.15);
+}
+.glosspop {
+  position: fixed;
+  z-index: 40;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.7rem 2.2rem 0.8rem 0.9rem;
+  font: 0.95rem/1.45 var(--sans);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.glosspop .gt {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.glosspop .gx {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.3rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.flash {
+  margin-top: 1.2rem;
+  font-family: var(--sans);
+}
+.flash summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 0.3rem 0;
+}
+.flash .card {
+  display: block;
+  width: 100%;
+  min-height: 9rem;
+  margin: 0.6rem 0;
+  padding: 1.2rem;
+  font: 600 1.3rem/1.35 var(--serif);
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.flash .card.back {
+  font: 1.05rem/1.5 var(--sans);
+  background: var(--accent-soft);
+}
+.cardnav {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  margin-bottom: 0.7rem;
+}
+.ccount {
+  font-size: 0.85rem;
+  color: var(--muted);
+  flex: 1;
+  text-align: center;
+}
+.related {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.related li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-family: var(--sans);
+}
+.related a {
+  font-weight: 600;
+}
+.pick.lead {
+  grid-column: 1 / -1;
+}
+.pick.lead h2 {
+  font-size: 1.55rem;
+}
+.pick.lead .clamp {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.newtag {
+  font: 700 0.72rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--hi);
+  color: var(--bg);
+}
+.digesttheme {
+  font-size: 1.05rem;
+  margin: 1.6rem 0 0.7rem;
+}
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+footer.site .linkbtn {
+  font-size: 0.78rem;
+}
+
+/* the page or section heading takes focus after a page change (for screen readers); it is not a control, so no ring */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus {
+  outline: none;
+}
+.chartdata th[scope="row"] {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.chartdata table {
+  font-size: 0.85rem;
 }

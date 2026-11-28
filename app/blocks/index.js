@@ -6,5 +6,7 @@ import theory from "./theory.js";
 import terms from "./terms.js";
 import practice from "./practice.js";
 import discuss from "./discuss.js";
+import related from "./related.js";
 
-export const BLOCKS = [data, summary, theory, terms, practice, discuss];
+// The story comes first (summary and why it matters), then the figures that back it up.
+export const BLOCKS = [summary, data, theory, terms, practice, discuss, related];

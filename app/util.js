@@ -40,3 +40,33 @@ export function fmtNum(v, unit) {
 export function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
+
+// Say something to screen readers without moving focus (the #status region sits in index.html).
+export function announce(message) {
+  const el = document.getElementById("status");
+  if (!el) return;
+  el.textContent = "";
+  setTimeout(() => {
+    el.textContent = message;
+  }, 50);
+}
+
+// After a page change, put keyboard and screen-reader focus on the page heading (without scrolling).
+export function focusHeading() {
+  const h = document.querySelector("#app h1");
+  if (!h) return;
+  h.tabIndex = -1;
+  h.focus({ preventScroll: true });
+}
+
+// Scroll to a section of the article and move focus to its heading, so the jump is also announced.
+export function jumpToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView();
+  const h = el.querySelector("h2");
+  if (h) {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+}

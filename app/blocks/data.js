@@ -1,8 +1,15 @@
 // Figures section: trend chart, bar chart, headline figures, share bar, list of rates, context points.
 import { esc, has, safeUrl } from "../util.js";
-import { barChart } from "../charts/bar.js";
-import { trendChart, trendSeries, trendLegend } from "../charts/trend.js";
+import { barChart, barTakeaway } from "../charts/bar.js";
+import { trendChart, trendLegend, trendSeries, trendTakeaway } from "../charts/trend.js";
+import { barData, trendData } from "../charts/table.js";
 import { shareBlock, barsBlock, pointsBlock } from "../charts/parts.js";
+
+// Each chart is drawn twice, a wide version and a phone version; CSS shows one (see .chart-wrap in style.css).
+// Drawing for the real width keeps the text readable, so the chart never has to scroll sideways.
+const takeaway = (text) => (text ? `<p class="chart-takeaway">${esc(text)}</p>` : "");
+const both = (draw) =>
+  `<div class="chart-wrap"><div class="chart-wide">${draw(false)}</div><div class="chart-narrow">${draw(true)}</div></div>`;
 
 function sourceLinks(t) {
   const links = (t.sources || [])
@@ -24,9 +31,11 @@ export default {
       series = t ? trendSeries(t) : [];
     if (series.length) {
       html +=
-        `<div class="panel" style="margin-bottom:1rem">${has(t.title) ? `<h3>${esc(t.title)}</h3>` : ""}${trendLegend(series)}` +
-        `<div class="chart-wrap">${trendChart(t, series)}</div>` +
+        `<div class="panel" style="margin-bottom:1rem">${has(t.title) ? `<h3>${esc(t.title)}</h3>` : ""}${takeaway(trendTakeaway(t, series, ctx.cur))}` +
+        trendLegend(series) +
+        both((compact) => trendChart(t, series, compact)) +
         (has(t.caption) ? `<p class="chart-caption">${esc(t.caption)}${sourceLinks(t)}</p>` : "") +
+        trendData(t, series, ctx.cur) +
         "</div>";
     }
     const c = v.chart;
@@ -37,8 +46,9 @@ export default {
       c.values.length === (c.labels || []).length
     ) {
       html +=
-        `<div class="panel">${has(c.title) ? `<h3>${esc(c.title)}</h3>` : ""}<div class="chart-wrap">${barChart(c)}</div>` +
+        `<div class="panel">${has(c.title) ? `<h3>${esc(c.title)}</h3>` : ""}${takeaway(barTakeaway(c, ctx.cur))}${both((compact) => barChart(c, compact))}` +
         (has(c.caption) ? `<p class="chart-caption">${esc(c.caption)}</p>` : "") +
+        barData(c, ctx.cur) +
         "</div>";
     }
     const facts = (v.facts || []).filter((f) => has(f.value));

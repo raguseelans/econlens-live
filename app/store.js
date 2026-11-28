@@ -11,7 +11,7 @@ export const state = {
   teacherKey: null, // set after login
   teacherIndex: null, // every article, including pending and flagged
   review: readReview(), // teacher changes not yet applied to the database
-  filters: { q: "", theme: "", source: "", status: "" },
+  filters: { q: "", theme: "", source: "", status: "", code: "" },
 };
 const articleCache = new Map();
 
