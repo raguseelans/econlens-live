@@ -123,6 +123,8 @@ function pointTag(q, cur) {
 export default {
   id: "practice",
   navKey: "nav_practice",
+  fold: true, // starts closed on a phone
+  foldMeta: (art, ctx) => ctx.cur.label("fold_questions", { n: (art.questions || []).length }),
 
   render(art, ctx) {
     const qs = art.questions || [];

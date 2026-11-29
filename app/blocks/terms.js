@@ -5,6 +5,7 @@ const csvCell = (v) => `"${String(v).replace(/"/g, '""')}"`;
 export default {
   id: "terms",
   navKey: "nav_terms",
+  fold: true, // starts closed on a phone
   render(art, ctx) {
     const terms = [...(art.key_terms || [])].sort((a, b) =>
       a.term.localeCompare(b.term, "en-GB", { sensitivity: "base" }),

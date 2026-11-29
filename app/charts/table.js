@@ -1,5 +1,5 @@
 // The numbers behind a chart, as a real table (also the accessible alternative to the picture) and a CSV file.
-import { esc, fmtNum } from "../util.js";
+import { esc, fmtNum, moneyDecimals } from "../util.js";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const csvCell = (v) =>
@@ -54,10 +54,11 @@ export function trendData(t, series, cur) {
 }
 
 export function barData(c, cur) {
-  const unit = c.unit || "";
+  const unit = c.unit || "",
+    dp = moneyDecimals(c.values, unit);
   const rows = c.labels.map((l, i) => [
     { raw: l, text: l },
-    { raw: c.values[i], text: fmtNum(c.values[i], unit) },
+    { raw: c.values[i], text: fmtNum(c.values[i], unit, dp) },
   ]);
   return build(c.title, [cur.label("col_item"), cur.label("col_value")], rows, cur);
 }

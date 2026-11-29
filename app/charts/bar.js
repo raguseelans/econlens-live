@@ -1,5 +1,5 @@
 // Bar chart: 2 to 6 figures, negative values allowed.
-import { esc, fmtNum } from "../util.js";
+import { esc, fmtNum, moneyDecimals } from "../util.js";
 import { axisMargin, niceScale, wrapLabel } from "./scale.js";
 
 let count = 0;
@@ -11,19 +11,21 @@ export function barTakeaway(c, cur) {
   const hi = vals.indexOf(Math.max(...vals)),
     lo = vals.indexOf(Math.min(...vals));
   if (hi === lo) return "";
-  const unit = c.unit || "";
+  const unit = c.unit || "",
+    dp = moneyDecimals(vals, unit);
   return cur.label("chart_bar_range", {
     high_label: c.labels[hi],
-    high: fmtNum(vals[hi], unit),
+    high: fmtNum(vals[hi], unit, dp),
     low_label: c.labels[lo],
-    low: fmtNum(vals[lo], unit),
+    low: fmtNum(vals[lo], unit, dp),
   });
 }
 
 export function barChart(c, compact = false) {
   const vals = c.values,
     n = vals.length,
-    unit = c.unit || "";
+    unit = c.unit || "",
+    dp = moneyDecimals(vals, unit);
   // compact: a phone-sized drawing (320 units wide) so text stays readable without scrolling sideways
   const W = compact ? 320 : 720,
     R = compact ? 10 : 16,
@@ -41,7 +43,7 @@ export function barChart(c, compact = false) {
     ph = H - T - B;
   const y = (v) => T + ((sc.hi - v) / (sc.hi - sc.lo)) * ph;
   const gid = "g" + ++count;
-  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((c.title || "Bar chart") + ": " + c.labels.map((l, i) => l + " " + fmtNum(vals[i], unit)).join("; "))}">`;
+  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((c.title || "Bar chart") + ": " + c.labels.map((l, i) => l + " " + fmtNum(vals[i], unit, dp)).join("; "))}">`;
   out += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:.45"/></linearGradient></defs>`;
   for (let t = sc.lo; t <= sc.hi + sc.step / 2; t += sc.step) {
     const v = Math.round(t / sc.step) * sc.step;
@@ -61,7 +63,7 @@ export function barChart(c, compact = false) {
     const fill = val < 0 ? "var(--bad)" : `url(#${gid})`;
     out +=
       `<rect class="bar${val < 0 ? " neg" : ""}" x="${x}" y="${top}" width="${bw}" height="${h}" rx="3" style="fill:${fill};animation-delay:${i * 90}ms"/>` +
-      `<text class="callout" x="${x + bw / 2}" y="${val < 0 ? top + h + 16 : top - 7}" text-anchor="middle">${esc(fmtNum(val, unit))}</text>`;
+      `<text class="callout" x="${x + bw / 2}" y="${val < 0 ? top + h + 16 : top - 7}" text-anchor="middle">${esc(fmtNum(val, unit, dp))}</text>`;
     const cx = x + bw / 2;
     out +=
       `<text class="axis" x="${cx}" y="${T + ph + 24}" text-anchor="middle">` +

@@ -1,6 +1,8 @@
 /* EconLens. Tokens follow the reference dashboard. html[data-mode] is "dark" (default) or "light".
    Each colour key from the curriculum (blue, green, orange, purple) has its own accent in both modes; [data-colour] sets it. */
 :root {
+  --theory: #6552c8; /* course theory: a soft violet tint, the same in every article theme */
+  --theory-soft: #e9e5fa;
   --series3: #56656e;
   color-scheme: light;
   --bg: #eef1f4;
@@ -69,6 +71,8 @@
 
 /* dark mode: neutral values from the reference dashboard, plus a tinted dark palette per theme */
 html[data-mode="dark"] {
+  --theory: #b8acf7;
+  --theory-soft: #2d2858;
   --series3: #aab6bf; /* third chart line: 3:1 or more against the dark panels */
   color-scheme: dark;
   --bg: #0e1013;
@@ -953,7 +957,7 @@ header.hero::before {
   padding: 0.8rem 1rem;
   font-size: 1rem;
 }
-.eval b {
+.eval > b:first-child {
   font-family: var(--sans);
   display: block;
   margin-bottom: 0.15rem;
@@ -1011,13 +1015,15 @@ ul.tight li::marker {
 }
 dl.terms {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
   margin: 0;
 }
 dl.terms div {
-  padding: 0.85rem 0;
-  border-top: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
 }
 dl.terms dt {
   font-family: var(--sans);
@@ -1028,18 +1034,9 @@ html[data-mode="dark"] dl.terms dt {
   color: #fff;
 }
 dl.terms dd {
-  margin: 0.15rem 0 0;
-  max-width: 68ch;
-}
-@media (min-width: 760px) {
-  dl.terms div {
-    display: grid;
-    grid-template-columns: 230px 1fr;
-    gap: 1.5rem;
-  }
-  dl.terms dd {
-    margin: 0;
-  }
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
 /* ---------- exam practice ---------- */
@@ -1350,6 +1347,7 @@ dialog .row {
   .brand,
   .filters select,
   .tick,
+  .foldbtn,
   .chartdata summary,
   .iconbtn,
   .gloss,
@@ -1361,8 +1359,19 @@ dialog .row {
   .iconbtn {
     min-width: 44px;
   }
-  .gloss {
-    padding-block: 0.6rem;
+  /* a bigger tap area without a bigger highlight: an invisible overlay */
+  .gloss,
+  .theory:not(.key) {
+    position: relative;
+  }
+  .gloss::after,
+  .theory:not(.key)::after {
+    content: "";
+    position: absolute;
+    left: -0.15rem;
+    right: -0.15rem;
+    top: -0.55rem;
+    bottom: -0.55rem;
   }
   .brand {
     display: inline-flex;
@@ -1913,4 +1922,125 @@ h2[tabindex="-1"]:focus {
 }
 .chartdata table {
   font-size: 0.85rem;
+}
+
+/* ---------- easier to take in: figures, tiles, the chain as a flow, folded sections on a phone ---------- */
+b.num {
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(var(--accent-rgb), 0.14);
+  border-radius: 3px;
+  padding: 0 0.14em;
+}
+.tiles {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0 0 1.6rem;
+}
+.tiles li {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: 500 0.9rem var(--sans);
+}
+.chain.flow li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem 0.7rem 2.9rem;
+  margin-bottom: 0.9rem;
+  max-width: none;
+}
+.chain.flow li::before {
+  left: 0.7rem;
+  top: 0.7rem;
+}
+.chain.flow li::after {
+  left: calc(0.7rem + 0.92rem);
+  top: 100%;
+  bottom: auto;
+  height: 0.9rem;
+}
+.chain.flow li p {
+  margin: 0;
+  max-width: none;
+}
+.foldbtn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.foldbtn .fm {
+  font: 500 0.8rem var(--sans);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.foldbtn[aria-expanded="false"] .fm::before {
+  content: "+ ";
+}
+.foldbtn[aria-expanded="true"] .fm::before {
+  content: "\2212  ";
+}
+section.folded {
+  margin-top: 2.2rem;
+}
+@media print {
+  /* printing always shows everything */
+  .foldbody[hidden] {
+    display: block !important;
+  }
+  .foldbtn .fm {
+    display: none !important;
+  }
+}
+
+/* course theory marked inside the application of the article */
+.theory {
+  font: inherit;
+  font-weight: 600;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--ink);
+  background: var(--theory-soft);
+  border: 0;
+  border-radius: 4px;
+  padding: 0 0.18em;
+  cursor: help;
+}
+.theory:hover,
+.theory[aria-expanded="true"] {
+  background: var(--theory);
+  color: var(--bg);
+}
+.theory.key {
+  cursor: default;
+  font: 0.85rem var(--sans);
+  padding: 0.05em 0.45em;
+}
+.legend2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 0.9rem;
+  font: 0.85rem var(--sans);
+}
+.tiles .sn {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
 }

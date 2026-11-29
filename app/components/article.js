@@ -5,6 +5,46 @@ import { articleHref, homeHref } from "../router.js";
 import { esc, jumpToSection } from "../util.js";
 
 let spy = null;
+const PHONE = "(max-width: 600px)";
+const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
+
+// On a phone the longer sections start closed: a heading with a reading time, opened with a tap. The text is all
+// still there (and prints open); it just does not have to be scrolled past.
+function foldSections(app, art, ctx, parts) {
+  if (!window.matchMedia(PHONE).matches) return;
+  parts.forEach(({ b }) => {
+    const sec = b.fold && app.querySelector(`#sec-${b.id}`);
+    const h2 = sec && sec.querySelector(":scope > h2");
+    if (!h2) return;
+    const body = document.createElement("div");
+    body.className = "foldbody";
+    body.id = `fold-${b.id}`;
+    body.hidden = true;
+    while (h2.nextSibling) body.append(h2.nextSibling);
+    sec.append(body);
+    const meta = b.foldMeta
+      ? b.foldMeta(art, ctx)
+      : ctx.cur.label("fold_read", { n: Math.max(1, Math.ceil(words(body.textContent) / 200)) });
+    const title = h2.textContent;
+    h2.innerHTML =
+      '<button type="button" class="foldbtn" aria-expanded="false"><span class="ft"></span><span class="fm"></span></button>';
+    const btn = h2.firstChild;
+    btn.setAttribute("aria-controls", body.id);
+    btn.querySelector(".ft").textContent = title;
+    const paint = (open) => {
+      btn.setAttribute("aria-expanded", String(open));
+      btn.querySelector(".fm").textContent =
+        `${meta} \u00b7 ${ctx.cur.label(open ? "fold_hide" : "fold_show")}`;
+      sec.classList.toggle("opened", open);
+    };
+    btn.onclick = () => {
+      body.hidden = !body.hidden;
+      paint(!body.hidden);
+    };
+    sec.classList.add("folded");
+    paint(false);
+  });
+}
 
 function watchSections(app) {
   if (spy) spy.disconnect();
@@ -75,6 +115,7 @@ export async function renderArticle(ctx, id) {
     };
   });
   document.getElementById("printbtn").onclick = () => window.print();
+  foldSections(app, art, ctx, parts);
   mountHero(app, art, ctx);
   watchSections(app);
   parts.forEach((p) => p.b.mount && p.b.mount(app, art, ctx));
