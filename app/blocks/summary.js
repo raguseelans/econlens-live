@@ -37,6 +37,7 @@ function glossary(paragraphs, terms) {
 const paragraphs = (list) => list.map((p) => `<p>${p}</p>`).join("");
 
 export default {
+  fold: true, // a heading you tap to open on a phone
   id: "summary",
   navKey: "nav_summary",
   render(art, ctx) {

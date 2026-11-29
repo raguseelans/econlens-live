@@ -1,6 +1,7 @@
 import { esc, has } from "../util.js";
 
 export default {
+  fold: true,
   id: "discuss",
   navKey: "nav_discuss",
   render(art, ctx) {

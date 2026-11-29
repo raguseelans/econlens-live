@@ -8,10 +8,12 @@ let spy = null;
 const PHONE = "(max-width: 600px)";
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
-// On a phone the longer sections start closed: a heading with a reading time, opened with a tap. The text is all
-// still there (and prints open); it just does not have to be scrolled past.
+// On a phone every section is a heading you tap to open, like an accordion: the first is open to start with, and opening
+// one closes the others, so the page is a few screens shorter instead of one long scroll. The text is all still there
+// (and prints open). A link to a section, or a pill in the contents bar, opens it.
 function foldSections(app, art, ctx, parts) {
   if (!window.matchMedia(PHONE).matches) return;
+  const folds = [];
   parts.forEach(({ b }) => {
     const sec = b.fold && app.querySelector(`#sec-${b.id}`);
     const h2 = sec && sec.querySelector(":scope > h2");
@@ -31,19 +33,27 @@ function foldSections(app, art, ctx, parts) {
     const btn = h2.firstChild;
     btn.setAttribute("aria-controls", body.id);
     btn.querySelector(".ft").textContent = title;
-    const paint = (open) => {
+    const f = { sec, body, btn };
+    f.set = (open) => {
+      body.hidden = !open;
       btn.setAttribute("aria-expanded", String(open));
       btn.querySelector(".fm").textContent =
         `${meta} \u00b7 ${ctx.cur.label(open ? "fold_hide" : "fold_show")}`;
       sec.classList.toggle("opened", open);
     };
     btn.onclick = () => {
-      body.hidden = !body.hidden;
-      paint(!body.hidden);
+      if (body.hidden) {
+        // opening one closes the others; the ones above shrink, so bring this one to the top
+        folds.forEach((o) => o !== f && o.set(false));
+        f.set(true);
+        sec.scrollIntoView();
+      } else f.set(false);
     };
     sec.classList.add("folded");
-    paint(false);
+    folds.push(f);
+    f.set(false);
   });
+  if (folds.length) folds[0].set(true); // the first section starts open
 }
 
 function watchSections(app) {

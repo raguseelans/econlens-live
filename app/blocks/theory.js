@@ -63,6 +63,9 @@ function panelHtml(items, titles, cur) {
 
 export default {
   id: "theory",
+  fold: true,
+  foldMeta: (art, ctx) =>
+    ctx.cur.label("fold_steps", { n: ((art.theory || {}).chain || []).length }),
   navKey: "nav_theory",
   render(art, ctx) {
     const L = (k) => esc(ctx.cur.label(k));

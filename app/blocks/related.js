@@ -3,6 +3,7 @@ import { esc, fmtDate } from "../util.js";
 import { articleHref, homeHref } from "../router.js";
 
 export default {
+  fold: true,
   id: "related",
   navKey: "nav_related",
   render(art, ctx) {

@@ -21,6 +21,8 @@ function sourceLinks(t) {
 }
 
 export default {
+  fold: true,
+  foldMeta: (art, ctx) => ctx.cur.label("fold_charts"),
   id: "data",
   navKey: "nav_data",
   render(art, ctx) {
