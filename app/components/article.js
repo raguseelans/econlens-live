@@ -4,15 +4,13 @@ import { heroHtml, mountHero } from "./hero.js";
 import { articleHref, homeHref } from "../router.js";
 import { esc, jumpToSection } from "../util.js";
 
-let spy = null;
-const PHONE = "(max-width: 600px)";
+let stopSpy = null;
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
-// On a phone every section is a heading you tap to open, like an accordion: all start closed, and opening
+// Every section is a heading you tap to open, like an accordion: all start closed, and opening
 // one closes the others, so the page is a few screens shorter instead of one long scroll. The text is all still there
 // (and prints open). A link to a section, or a pill in the contents bar, opens it.
 function foldSections(app, art, ctx, parts) {
-  if (!window.matchMedia(PHONE).matches) return;
   const folds = [];
   parts.forEach(({ b }) => {
     const sec = b.fold && app.querySelector(`#sec-${b.id}`);
@@ -48,6 +46,7 @@ function foldSections(app, art, ctx, parts) {
         f.set(true);
         sec.scrollIntoView();
       } else f.set(false);
+      app.dispatchEvent(new Event("foldchange"));
     };
     sec.classList.add("folded");
     folds.push(f);
@@ -55,30 +54,44 @@ function foldSections(app, art, ctx, parts) {
   });
 }
 
+// The contents list marks the section you are in: the last one whose top has passed a line a third of the way down
+// the screen. It works from the scroll position (not from sections entering and leaving view), so it stays right when
+// sections above open and close.
 function watchSections(app) {
-  if (spy) spy.disconnect();
+  if (stopSpy) stopSpy();
   const links = [...app.querySelectorAll("nav.toc a[data-scroll]")];
-  if (!links.length || !window.IntersectionObserver) return;
-  spy = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        links.forEach((l) => {
-          const on = l.dataset.scroll === en.target.id;
-          l.classList.toggle("active", on);
-          // On a phone the contents bar scrolls sideways: keep the current section's pill in view.
-          const bar = l.parentElement;
-          if (on && bar.scrollWidth > bar.clientWidth)
-            bar.scrollTo({ left: l.offsetLeft - (bar.clientWidth - l.offsetWidth) / 2 });
-        });
-      });
-    },
-    { rootMargin: "-25% 0px -65% 0px" },
-  );
-  links.forEach((l) => {
-    const el = document.getElementById(l.dataset.scroll);
-    if (el) spy.observe(el);
-  });
+  if (!links.length) return;
+  const secs = links.map((l) => document.getElementById(l.dataset.scroll));
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const line = window.innerHeight * 0.33;
+    let cur = -1;
+    secs.forEach((el, i) => {
+      if (el && el.getBoundingClientRect().top <= line) cur = i;
+    });
+    links.forEach((l, i) => {
+      const on = i === cur;
+      l.classList.toggle("active", on);
+      // On a phone the contents bar scrolls sideways: keep the current section's pill in view.
+      const bar = l.parentElement;
+      if (on && bar.scrollWidth > bar.clientWidth)
+        bar.scrollTo({ left: l.offsetLeft - (bar.clientWidth - l.offsetWidth) / 2 });
+    });
+  };
+  const soon = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", soon, { passive: true });
+  window.addEventListener("resize", soon);
+  app.addEventListener("foldchange", soon);
+  stopSpy = () => {
+    window.removeEventListener("scroll", soon);
+    window.removeEventListener("resize", soon);
+    app.removeEventListener("foldchange", soon);
+    if (frame) cancelAnimationFrame(frame);
+  };
+  update();
 }
 
 export async function renderArticle(ctx, id) {
