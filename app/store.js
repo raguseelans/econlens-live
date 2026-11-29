@@ -2,7 +2,7 @@
 // encrypted. It knows nothing about the economics inside them.
 import { deriveKey, decryptJson } from "./crypto.js";
 
-export const SUPPORTED_CONTRACT = ["0.1", "0.2"]; // major.minor versions this app can display
+export const SUPPORTED_CONTRACT = ["0.1", "0.2", "0.3"]; // major.minor versions this app can display
 const REVIEW_KEY = "econlens-review";
 
 export const state = {

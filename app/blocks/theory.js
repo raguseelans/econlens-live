@@ -2,8 +2,9 @@ import { emphasise, esc } from "../util.js";
 import { theoryForChain } from "../theory-match.js";
 import { attachPopovers } from "../popover.js";
 
-// One step of the chain of reasoning, all of it on screen, with the course theory in it marked.
-function stepHtml(text, spans) {
+// One step of the chain of reasoning, all of it on screen, with the course theory in it marked. A step with a
+// headline shows it above the text.
+function stepHtml(text, spans, title, n) {
   let html = "",
     at = 0;
   spans.forEach((s) => {
@@ -12,7 +13,25 @@ function stepHtml(text, spans) {
       `<span class="theory" role="button" tabindex="0" aria-expanded="false" data-ref="${s.ref}">${esc(text.slice(s.start, s.end))}</span>`;
     at = s.end;
   });
-  return `<li class="step"><p>${html + emphasise(esc(text.slice(at)))}</p></li>`;
+  return (
+    `<li class="step" id="step-${n}" tabindex="-1">` +
+    (title ? `<p class="stitle">${esc(title)}</p>` : "") +
+    `<p>${html + emphasise(esc(text.slice(at)))}</p></li>`
+  );
+}
+
+// The headlines strung together: the whole argument at a glance, each one a link to its step.
+function mapHtml(titles, cur) {
+  return (
+    `<nav class="argmap" aria-labelledby="argmap-h"><p class="am-h" id="argmap-h">${esc(cur.label("map_heading"))}</p><ol>` +
+    titles
+      .map(
+        (t, i) =>
+          `<li><button type="button" class="am-step" data-step="${i + 1}"><span class="n">${i + 1}</span>${esc(t)}</button></li>`,
+      )
+      .join("") +
+    "</ol></nav>"
+  );
 }
 
 export default {
@@ -46,12 +65,17 @@ export default {
     }
     if ((t.chain || []).length) {
       const any = steps.some((spans) => spans.length);
+      const titles =
+        Array.isArray(t.chain_titles) && t.chain_titles.length === t.chain.length
+          ? t.chain_titles
+          : null;
       html +=
         `<h3>${L("chain_heading")}</h3>` +
+        (titles ? mapHtml(titles, ctx.cur) : "") +
         (any
           ? `<p class="legend2"><span class="theory key" aria-hidden="true">${L("legend_theory")}</span><b class="num">${L("legend_facts")}</b></p>`
           : "") +
-        `<ol class="chain flow">${t.chain.map((text, i) => stepHtml(text, steps[i])).join("")}</ol>`;
+        `<ol class="chain flow">${t.chain.map((text, i) => stepHtml(text, steps[i], titles && titles[i], i + 1)).join("")}</ol>`;
     }
     if ((t.evaluation || []).length) {
       html +=
@@ -64,8 +88,16 @@ export default {
     return html ? `<section id="sec-theory"><h2>${L("theory_heading")}</h2>${html}</section>` : "";
   },
 
-  // Tap a highlighted word for its definition (a key term) or the concept it belongs to.
+  // The map's chips jump to their step; tap a highlighted word for its definition or the concept it belongs to.
   mount(root, art, ctx) {
+    root.querySelectorAll("#sec-theory .am-step").forEach((b) => {
+      b.onclick = () => {
+        const step = root.querySelector(`#step-${b.dataset.step}`);
+        if (!step) return;
+        step.scrollIntoView({ block: "start" });
+        step.focus({ preventScroll: true });
+      };
+    });
     const { refs } = theoryForChain(art);
     attachPopovers(
       root,

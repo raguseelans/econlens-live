@@ -1359,6 +1359,18 @@ dialog .row {
   .iconbtn {
     min-width: 44px;
   }
+  /* the argument map's chips stay compact; an invisible overlay gives them a finger-sized target */
+  .am-step {
+    position: relative;
+  }
+  .am-step::after {
+    content: "";
+    position: absolute;
+    left: -0.1rem;
+    right: -0.1rem;
+    top: -0.3rem;
+    bottom: -0.3rem;
+  }
   /* a bigger tap area without a bigger highlight: an invisible overlay */
   .gloss,
   .theory:not(.key) {
@@ -2043,4 +2055,81 @@ section.folded {
   margin-left: 0.4rem;
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+/* step headlines and the argument at a glance */
+.stitle {
+  font: 600 1rem/1.35 var(--sans);
+  color: var(--ink);
+  margin: 0 0 0.25rem;
+  max-width: none;
+}
+.chain.flow li p.stitle {
+  margin: 0 0 0.25rem;
+}
+.chain.flow li {
+  scroll-margin-top: 1.5rem;
+}
+.chain.flow li:focus {
+  outline: none;
+}
+.argmap {
+  margin: 0 0 1.2rem;
+  font-family: var(--sans);
+}
+.argmap .am-h {
+  font: 0.78rem var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+  max-width: none;
+}
+.argmap ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.1rem;
+}
+.argmap li {
+  display: flex;
+  align-items: center;
+}
+.argmap li + li::before {
+  content: "\2192";
+  color: var(--muted);
+  padding: 0 0.35rem;
+}
+.am-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 500 0.9rem var(--sans);
+  color: var(--ink);
+  background: var(--accent-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+  cursor: pointer;
+}
+.am-step .n {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 0.75rem var(--mono);
+}
+.am-step:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 860px) {
+  .chain.flow li {
+    scroll-margin-top: 5.5rem;
+  }
 }
