@@ -1,10 +1,11 @@
 import { emphasise, esc } from "../util.js";
 import { theoryForChain } from "../theory-match.js";
 import { attachPopovers } from "../popover.js";
+import { diagramHtml, mountDiagrams } from "../diagrams/index.js";
 
 // One step of the chain of reasoning, all of it on screen, with the course theory in it marked. A step with a
 // headline shows it above the text.
-function stepHtml(text, spans, title, n) {
+function stepHtml(text, spans, title, n, dgs, cur) {
   let html = "",
     at = 0;
   spans.forEach((s) => {
@@ -16,7 +17,14 @@ function stepHtml(text, spans, title, n) {
   return (
     `<li class="step" id="step-${n}" tabindex="-1">` +
     (title ? `<p class="stitle">${esc(title)}</p>` : "") +
-    `<p>${html + emphasise(esc(text.slice(at)))}</p></li>`
+    `<p>${html + emphasise(esc(text.slice(at)))}</p>` +
+    dgs
+      .map(
+        (i) =>
+          `<button type="button" class="seedg" data-dg="${i}">${esc(cur.label("dg_see_diagram"))}</button>`,
+      )
+      .join("") +
+    "</li>"
   );
 }
 
@@ -31,6 +39,25 @@ function mapHtml(titles, cur) {
       )
       .join("") +
     "</ol></nav>"
+  );
+}
+
+// The article's diagrams, in a panel of their own: each with its caption and a link to the step it belongs to.
+function panelHtml(items, titles, cur) {
+  return (
+    `<div class="dgpanel" role="group" aria-labelledby="dgp-h"><h4 id="dgp-h">${esc(cur.label("dg_panel_heading"))}</h4><div class="dggrid">` +
+    items
+      .map(
+        (it, i) =>
+          `<div class="dgitem" id="dg-${i}" tabindex="-1">${it.html}<p class="dgcaption">${esc(it.caption)}</p>` +
+          `<button type="button" class="dglink" data-step="${it.step}">${esc(
+            titles && titles[it.step - 1]
+              ? cur.label("dg_for_step", { n: it.step, title: titles[it.step - 1] })
+              : cur.label("dg_for_step_plain", { n: it.step }),
+          )}</button></div>`,
+      )
+      .join("") +
+    "</div></div>"
   );
 }
 
@@ -69,13 +96,18 @@ export default {
         Array.isArray(t.chain_titles) && t.chain_titles.length === t.chain.length
           ? t.chain_titles
           : null;
+      const items = (Array.isArray(t.diagrams) ? t.diagrams : [])
+        .map((d) => ({ ...d, html: diagramHtml(d.scenario, ctx.cur) }))
+        .filter((d) => d.html && d.step >= 1 && d.step <= t.chain.length);
+      const dgsFor = (n) => items.flatMap((d, i) => (d.step === n ? [i] : []));
       html +=
         `<h3>${L("chain_heading")}</h3>` +
         (titles ? mapHtml(titles, ctx.cur) : "") +
+        (items.length ? panelHtml(items, titles, ctx.cur) : "") +
         (any
           ? `<p class="legend2"><span class="theory key" aria-hidden="true">${L("legend_theory")}</span><b class="num">${L("legend_facts")}</b></p>`
           : "") +
-        `<ol class="chain flow">${t.chain.map((text, i) => stepHtml(text, steps[i], titles && titles[i], i + 1)).join("")}</ol>`;
+        `<ol class="chain flow">${t.chain.map((text, i) => stepHtml(text, steps[i], titles && titles[i], i + 1, dgsFor(i + 1), ctx.cur)).join("")}</ol>`;
     }
     if ((t.evaluation || []).length) {
       html +=
@@ -98,6 +130,18 @@ export default {
         step.focus({ preventScroll: true });
       };
     });
+    const goto = (el) => {
+      if (!el) return;
+      el.scrollIntoView({ block: "start" });
+      el.focus({ preventScroll: true });
+    };
+    root.querySelectorAll("#sec-theory .dglink").forEach((b) => {
+      b.onclick = () => goto(root.querySelector(`#step-${b.dataset.step}`));
+    });
+    root.querySelectorAll("#sec-theory .seedg").forEach((b) => {
+      b.onclick = () => goto(root.querySelector(`#dg-${b.dataset.dg}`));
+    });
+    mountDiagrams(root, ctx.cur);
     const { refs } = theoryForChain(art);
     attachPopovers(
       root,

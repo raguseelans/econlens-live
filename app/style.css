@@ -4,6 +4,9 @@
   --theory: #6552c8; /* course theory: a soft violet tint, the same in every article theme */
   --theory-soft: #e9e5fa;
   --series3: #56656e;
+  --dg-a: #1d5fa8; /* diagrams: shaded areas (consumers), (producers) and welfare loss */
+  --dg-b: #2f7d57;
+  --dg-loss: #c2410c;
   color-scheme: light;
   --bg: #eef1f4;
   --surface: #ffffff;
@@ -74,6 +77,9 @@ html[data-mode="dark"] {
   --theory: #b8acf7;
   --theory-soft: #2d2858;
   --series3: #aab6bf; /* third chart line: 3:1 or more against the dark panels */
+  --dg-a: #6fb2f5;
+  --dg-b: #5fd18b;
+  --dg-loss: #f08a5b;
   color-scheme: dark;
   --bg: #0e1013;
   --surface: #181c21;
@@ -1335,6 +1341,9 @@ dialog .row {
 @media (pointer: coarse) {
   .linkbtn,
   .btn,
+  .dgbtn,
+  .dglink,
+  .seedg,
   .chip.has-pts,
   nav.toc a {
     min-height: 44px;
@@ -2132,4 +2141,279 @@ section.folded {
   .chain.flow li {
     scroll-margin-top: 5.5rem;
   }
+}
+
+/* Diagrams: computed supply-and-demand style figures with a step-through. Curves are ink; the new curve is the accent. */
+.dgfig {
+  margin: 1rem 0;
+  max-width: 34rem;
+}
+svg.dg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.dg-axis {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.dg-ah {
+  fill: var(--ink);
+}
+.dg-guide line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.dg-curve {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.dg-curve.new {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+}
+.dg-curve.ghost {
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.dg-arrow {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+svg.dg marker .dg-ah {
+  fill: var(--accent);
+}
+.dg-dot {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.dg-name,
+.dg-tick,
+.dg-note,
+.dg-axname {
+  fill: var(--ink);
+  font: 600 11px/1 var(--font, system-ui, sans-serif);
+}
+.dg-tick {
+  font-weight: 500;
+}
+.dg-note {
+  fill: var(--muted);
+  font-weight: 500;
+  font-size: 10px;
+}
+.dg-axname {
+  fill: var(--muted);
+  font-weight: 500;
+}
+.dg-name.ghost {
+  fill: var(--muted);
+}
+svg.dg .sb {
+  font-size: 8px;
+  font-weight: 500;
+}
+.dg-area.a {
+  fill: var(--dg-a);
+  fill-opacity: 0.2;
+}
+.dg-area.b {
+  fill: var(--dg-b);
+  fill-opacity: 0.2;
+}
+.dg-area.loss {
+  stroke: var(--dg-loss);
+  stroke-width: 1.2;
+}
+.dg-loss-bg {
+  fill: var(--surface);
+  fill-opacity: 0;
+}
+.dg-loss-ln {
+  stroke: var(--dg-loss);
+  stroke-width: 1.4;
+}
+.dgel {
+  transition: opacity 0.45s ease;
+}
+.dgel.hide,
+.dgel.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+.dg-curve.slide {
+  transition:
+    opacity 0.45s ease,
+    transform 0.9s ease;
+}
+.dg-curve.slide.hide {
+  transform: translate(var(--fx, 0), var(--fy, 0));
+}
+.dglegend {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.dglegend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.dglegend .sw {
+  width: 1rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+}
+.dglegend .sw.a {
+  background: color-mix(in srgb, var(--dg-a) 30%, transparent);
+}
+.dglegend .sw.b {
+  background: color-mix(in srgb, var(--dg-b) 30%, transparent);
+}
+.dglegend .sw.loss {
+  background: repeating-linear-gradient(45deg, transparent 0 3px, var(--dg-loss) 3px 4px);
+  border-color: var(--dg-loss);
+}
+.dgfig figcaption {
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  line-height: 1.45;
+}
+.dgctl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.dgbtn {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
+}
+.dgbtn.play {
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.dgbtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media print {
+  .dgctl {
+    display: none;
+  }
+  .dgel.hide {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* The panel of diagrams after the argument map, and the link from a step to its diagram. */
+.dgpanel {
+  margin: 1rem 0 1.2rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.dgpanel h4 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+}
+.dggrid {
+  display: grid;
+  gap: 1.4rem 1.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.dgitem {
+  min-width: 0;
+}
+.dgitem .dgfig {
+  margin: 0;
+  max-width: none;
+}
+.dgcaption {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.dglink,
+.seedg {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0.15rem 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.seedg {
+  display: block;
+  margin-top: 0.35rem;
+}
+@media print {
+  .dglink,
+  .seedg {
+    display: none;
+  }
+}
+
+/* A figure of several panels: side by side when there is room, one under another on a phone. */
+.dgfig.multi {
+  max-width: none;
+}
+.dgpanels {
+  display: grid;
+  gap: 1rem 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.dgpanel1 {
+  min-width: 0;
+}
+.dgptitle {
+  margin: 0 0 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.dggrid > .dgitem:has(.dgfig.multi) {
+  grid-column: 1 / -1;
+}
+
+/* Flow diagrams (the circular flow): boxes and arrows. */
+.dg-node {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.dg-link {
+  stroke: var(--ink);
+  stroke-width: 2;
+  fill: none;
+}
+.dg-link.new {
+  stroke: var(--accent);
 }
