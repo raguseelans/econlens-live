@@ -2027,6 +2027,9 @@ section.folded:not(.opened) {
 section.folded:not(.opened) > h2 {
   margin-bottom: 0;
 }
+section.folded:not(.opened) > h2::after {
+  display: none; /* the row divider is enough on a closed heading */
+}
 @media print {
   /* printing always shows everything */
   .foldbody[hidden] {

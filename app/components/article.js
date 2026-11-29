@@ -8,7 +8,7 @@ let spy = null;
 const PHONE = "(max-width: 600px)";
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
-// On a phone every section is a heading you tap to open, like an accordion: the first is open to start with, and opening
+// On a phone every section is a heading you tap to open, like an accordion: all start closed, and opening
 // one closes the others, so the page is a few screens shorter instead of one long scroll. The text is all still there
 // (and prints open). A link to a section, or a pill in the contents bar, opens it.
 function foldSections(app, art, ctx, parts) {
@@ -53,7 +53,6 @@ function foldSections(app, art, ctx, parts) {
     folds.push(f);
     f.set(false);
   });
-  if (folds.length) folds[0].set(true); // the first section starts open
 }
 
 function watchSections(app) {
