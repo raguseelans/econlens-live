@@ -1344,12 +1344,17 @@ dialog .row {
   .dgbtn,
   .dglink,
   .seedg,
-  .chip.has-pts,
-  nav.toc a {
+  .chip.has-pts {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  /* the contents list: the links stay one to a line (a block-level flex box, not inline) and are finger-tall */
+  nav.toc a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
   .spectheme summary,
   .specrow,
