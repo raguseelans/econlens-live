@@ -40,7 +40,8 @@ export function labelBoxes(fig) {
     add("curve:" + c.id, p.x, p.y, p.anchor, c.label, c.stage || 0, c.gone);
   });
   (fig.guides || []).forEach((g, i) => {
-    if (g.toX) add(`gx${i}`, px(g.at.x), PB + 13, "middle", g.toX, g.stage || 0, g.gone);
+    if (g.toX)
+      add(`gx${i}`, px(g.at.x) + (g.nudgeX || 0), PB + 13, "middle", g.toX, g.stage || 0, g.gone);
     if (g.toY)
       add(`gy${i}`, PL - 6, py(g.at.y) + 3.5 + (g.nudgeY || 0), "end", g.toY, g.stage || 0, g.gone);
   });

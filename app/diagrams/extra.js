@@ -348,6 +348,100 @@ function contestable(L) {
   );
 }
 
+// ---------------------------------------------------------------- entry takes customers from a firm with market power: its demand shifts left
+function entryShiftsDemand(L) {
+  const dx = 10;
+  const AR1 = line(95, -0.9),
+    MR1 = line(95, -1.8);
+  const c2 = 95 - 0.9 * dx; // the same demand curve with ten fewer customers at every price
+  const AR2 = line(c2, -0.9),
+    MR2 = line(c2, -1.8);
+  const solve = (mr) => {
+    let lo = 0,
+      hi = 100;
+    for (let i = 0; i < 80; i++) {
+      const m = (lo + hi) / 2;
+      if (MC(m) < mr(m)) lo = m;
+      else hi = m;
+    }
+    return (lo + hi) / 2;
+  };
+  const q1 = solve((q) => 95 - 1.8 * q),
+    q2 = solve((q) => c2 - 1.8 * q);
+  const p1 = 95 - 0.9 * q1,
+    p2 = c2 - 0.9 * q2;
+  const profit1 = (p1 - ATC(q1)) * q1,
+    profit2 = (p2 - ATC(q2)) * q2;
+  const nm = { P1: "P1", P2: "P2", Q1: "Q1", Q2: "Q2", AR1: "AR1", AR2: "AR2" };
+  return done(
+    L,
+    "dg_kind_firm",
+    {
+      ...firmAxes(L),
+      curves: [
+        { id: "AR1", line: AR1, label: sym("AR", 1), stage: 0, ghostAt: 1 },
+        { id: "MR1", line: MR1, label: sym("MR", 1), stage: 0, ghostAt: 1 },
+        { id: "MC", line: mcCurve(), label: sym("MC"), stage: 0 },
+        { id: "ATC", line: atcCurve(), label: sym("ATC"), stage: 0 },
+        {
+          id: "AR2",
+          line: AR2,
+          label: sym("AR", 2),
+          tone: "new",
+          stage: 1,
+          from: { dx: dx, dy: 0 },
+        },
+        { id: "MR2", line: MR2, label: sym("MR", 2), labelLeft: true, tone: "new", stage: 1 },
+      ],
+      areas: [
+        { poly: rect(q1, p1, ATC(q1)), tone: "b", stage: 0, gone: 2, expect: profit1 },
+        { poly: rect(q2, p2, ATC(q2)), tone: "b", stage: 2, expect: profit2 },
+      ],
+      dots: [
+        { at: at(q1, p1), on: ["AR1"], stage: 0, gone: 2 },
+        { at: at(q1, MC(q1)), on: ["MC", "MR1"], stage: 0, gone: 2 },
+        { at: at(q2, p2), on: ["AR2"], stage: 2 },
+        { at: at(q2, MC(q2)), on: ["MC", "MR2"], stage: 2 },
+      ],
+      guides: [
+        { at: at(q1, p1), toX: sym("Q", 1), toY: sym("P", 1), nudgeX: 6, stage: 0, gone: 2 },
+        { at: at(q2, p2), toX: sym("Q", 2), toY: sym("P", 2), nudgeX: -6, stage: 2 },
+      ],
+      legend: [{ tone: "b", text: L("dg_legend_profit"), stage: 0 }],
+      facts: { p1, p2, q1, q2 },
+      claims: { price: "down", quantity: "down" },
+      checks: [
+        { what: "the firm starts with supernormal profit", a: profit1 > 0 ? 1 : 0, b: 1 },
+        {
+          what: "entry shifts the demand curve left: fewer sales at every price",
+          a: AR2.c < AR1.c && AR2.m === AR1.m ? 1 : 0,
+          b: 1,
+        },
+        {
+          what: "marginal revenue is twice as steep as demand, from the same starting point, on both curves",
+          a: MR2.m / AR2.m + (MR2.c - AR2.c),
+          b: 2,
+          tol: 1e-9,
+        },
+        {
+          what: "the firm still produces where MC equals MR",
+          a: MC(q2),
+          b: c2 - 1.8 * q2,
+          tol: 1e-6,
+        },
+        { what: "total revenue falls", a: p2 * q2 < p1 * q1 ? 1 : 0, b: 1 },
+        {
+          what: "supernormal profit falls but is still positive (the firm is squeezed, not driven out)",
+          a: profit2 < profit1 && profit2 > 0 ? 1 : 0,
+          b: 1,
+        },
+      ],
+      captions: [L("dg_entry_0", nm), L("dg_entry_1", nm), L("dg_entry_2", nm)],
+    },
+    nm,
+  );
+}
+
 // ---------------------------------------------------------------- long-run average cost: economies and diseconomies of scale
 function lrac(L) {
   const g = (q) => 25 + 0.028 * Math.pow(q - 55, 2);
@@ -477,6 +571,7 @@ export const EXTRA_SCENARIOS = {
   "firm.business_objectives": objectives,
   "adas.demand_and_costs_up": demandAndCostsUp,
   "firm.contestable_market_entry": contestable,
+  "firm.entry_shifts_incumbent_demand": entryShiftsDemand,
   "firm.lrac_economies_of_scale": lrac,
   ...Object.fromEntries(Object.keys(ELASTIC).map((id) => [id, (L) => elasticity(L, id)])),
 };
