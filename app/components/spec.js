@@ -18,7 +18,7 @@ export function renderSpec(ctx) {
       const codes = cur.specCodes
         .filter((s) => s.theme === t.id)
         .map((s) => ({ s, n: list.filter((e) => tagged(e, s.code)).length }));
-      return { t, codes, total: codes.reduce((sum, c) => sum + (c.n ? 1 : 0), 0) };
+      return { t, codes };
     })
     .filter((x) => x.codes.length);
 
@@ -36,8 +36,8 @@ export function renderSpec(ctx) {
     `<div class="intro"><h1>${esc(cur.label("spec_page_title"))}</h1><p>${esc(cur.label("spec_page_intro"))}</p></div>` +
     themes
       .map(
-        ({ t, codes, total }) =>
-          `<details class="spectheme" data-colour="${esc(t.colour_key)}"${total ? " open" : ""}>` +
+        ({ t, codes }) =>
+          `<details class="spectheme" data-colour="${esc(t.colour_key)}">` + // every theme starts closed
           `<summary><b>${esc(t.label)}</b> ${esc(t.name)}</summary><ul class="speclist">${codes.map(row).join("")}</ul></details>`,
       )
       .join("") +
@@ -48,5 +48,13 @@ export function renderSpec(ctx) {
       store.setFilter("code", a.dataset.code);
     };
   });
+  // Printing shows every theme open, as it does for the sections of an article.
+  const menus = [...app.querySelectorAll("details.spectheme")];
+  let was = [];
+  window.onbeforeprint = () => {
+    was = menus.map((d) => d.open);
+    menus.forEach((d) => (d.open = true));
+  };
+  window.onafterprint = () => menus.forEach((d, i) => (d.open = was[i] || false));
   document.title = `${cur.label("spec_page_title")} | ${cur.config.site.name}`;
 }
