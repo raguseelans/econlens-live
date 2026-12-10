@@ -1,0 +1,6 @@
+Fonts used by EconLens (latin subset, served from this site; nothing is loaded from a third party).
+All three are licensed under the SIL Open Font License 1.1 (https://scripts.sil.org/OFL).
+
+Zilla Slab        Copyright 2017 The Zilla Slab Project Authors (https://github.com/mozilla/zilla-slab)
+Spectral          Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+Libre Franklin    Copyright 2015 The Libre Franklin Project Authors (https://github.com/impallari/Libre-Franklin)

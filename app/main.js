@@ -10,10 +10,12 @@ import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
 import { renderSpec } from "./components/spec.js";
 import { renderDigest } from "./components/digest.js";
+import { initSearch, renderMast, renderSiteNav } from "./components/sitenav.js";
 
 const ctx = {
   store,
   cur: null,
+  refreshCards: null,
   isTeacher: () => store.isTeacher(),
   render: () => render(true),
   rerender: () => render(true),
@@ -29,7 +31,10 @@ async function render(force) {
     return;
   }
   document.body.dataset.colour = "";
+  document.body.dataset.page = route.name;
+  ctx.refreshCards = null;
   renderAccount(ctx);
+  renderSiteNav(ctx);
   shown = null;
   if (route.name === "article") {
     await renderArticle(ctx, route.id);
@@ -55,6 +60,8 @@ async function start() {
   const [, first, second] = /^([A-Z][a-z]+)([A-Z].*)$/.exec(site.name) || [, site.name, ""];
   document.querySelector(".brand").innerHTML =
     `<span class="wordmark">${esc(first)}<b>${esc(second)}</b></span><span class="tag-line">${esc(site.tagline)}</span>`;
+  renderMast(ctx, first, second);
+  initSearch(ctx);
   initLogin(ctx);
   onRouteChange(render);
   render();
