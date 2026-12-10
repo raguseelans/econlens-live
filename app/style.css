@@ -2960,3 +2960,120 @@ header.hero + nav.toc {
   margin-top: 1.4rem;
   border-top: 1px solid var(--ink);
 }
+
+/* once the top bar has scrolled away, the magnifier and the name sit at the left of the menu */
+.sitenav .nav-tools {
+  display: none;
+  flex: none;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  align-items: stretch;
+  background: var(--bar);
+  color: var(--bar-ink);
+  margin-right: 0.5rem;
+}
+body.stuck .sitenav .nav-tools {
+  display: flex;
+}
+.sitenav .nav-tools button {
+  width: 48px;
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--bar-line);
+  color: var(--bar-ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sitenav .nav-tools button:hover {
+  background: #2a2823;
+}
+.sitenav a.nav-brand,
+.sitenav a.nav-brand:hover {
+  padding: 0 1rem;
+  gap: 0;
+  border-bottom: 0;
+  color: var(--bar-ink);
+  font: 700 1.2rem/1 var(--np-head);
+  letter-spacing: -0.01em;
+}
+.sitenav .nav-brand b {
+  color: #e0a43a;
+}
+.sitenav .nav-tools :focus-visible {
+  outline-color: #e0a43a;
+  outline-offset: -3px;
+}
+
+/* the menu bar has its own colour: near-black in light mode, the light page colour in dark mode */
+.sitenav {
+  --nb-bg: #161512;
+  --nb-ink: #f3f1ec;
+  --nb-line: #34322d;
+  --nb-act: #e0a43a;
+  --nb-hover: #2a2823;
+  --nb-blue: #6fb2f5;
+  --nb-green: #5fd18b;
+  --nb-orange: #f6a35b;
+  --nb-purple: #b993f5;
+  background: var(--nb-bg);
+  border-top: 0;
+  border-bottom: 1px solid var(--nb-line);
+}
+html[data-mode="dark"] .sitenav {
+  --nb-bg: #f3f1ec;
+  --nb-ink: #1b1a17;
+  --nb-line: #d8d4c9;
+  --nb-act: #1b1a17;
+  --nb-hover: #e4e0d5;
+  --nb-blue: #1d5fa8;
+  --nb-green: #1f7a45;
+  --nb-orange: #b45309;
+  --nb-purple: #6b3fa0;
+}
+.sitenav a,
+.sitenav a.nav-brand,
+.sitenav a.nav-brand:hover {
+  color: var(--nb-ink);
+}
+.sitenav a:hover {
+  border-bottom-color: var(--nb-line);
+}
+.sitenav a[aria-current="page"] {
+  border-bottom-color: var(--nb-act);
+}
+.sitenav a[data-colour="blue"] i {
+  background: var(--nb-blue);
+}
+.sitenav a[data-colour="green"] i {
+  background: var(--nb-green);
+}
+.sitenav a[data-colour="orange"] i {
+  background: var(--nb-orange);
+}
+.sitenav a[data-colour="purple"] i {
+  background: var(--nb-purple);
+}
+.sitenav .nav-tools {
+  background: var(--nb-bg);
+  color: var(--nb-ink);
+}
+.sitenav .nav-tools button {
+  color: var(--nb-ink);
+  border-right-color: var(--nb-line);
+}
+.sitenav .nav-tools button:hover {
+  background: var(--nb-hover);
+}
+.sitenav .nav-brand b {
+  color: var(--nb-act);
+}
+html[data-mode="dark"] .sitenav .nav-brand b {
+  color: #b3541e;
+}
+.sitenav .nav-tools :focus-visible,
+.sitenav a:focus-visible {
+  outline-color: var(--nb-act);
+}

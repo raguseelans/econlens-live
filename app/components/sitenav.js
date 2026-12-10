@@ -36,8 +36,19 @@ export function renderSiteNav(ctx) {
   ];
   const nav = document.getElementById("sitenav");
   nav.setAttribute("aria-label", cur.label("nav_sections"));
-  nav.innerHTML = items.join("");
+  // The magnifier and the name join the menu once the top bar has scrolled out of view.
+  const word = document.querySelector(".topbar .wordmark");
+  const tools =
+    '<span class="nav-tools">' +
+    `<button type="button" id="navsearch" aria-label="${esc(cur.label("search_open"))}">${GLASS}</button>` +
+    `<a class="nav-brand" href="${homeHref()}">${word ? word.innerHTML : ""}</a></span>`;
+  nav.innerHTML = tools + items.join("");
   nav.onclick = (e) => {
+    if (e.target.closest("#navsearch")) {
+      window.scrollTo(0, 0); // the search field lives under the top bar
+      document.getElementById("searchbtn").click();
+      return;
+    }
     const a = e.target.closest("a[data-go]");
     if (!a) return;
     e.preventDefault();
@@ -75,6 +86,11 @@ export function initSearch(ctx) {
     }
   };
   btn.onclick = () => set(panel.hidden);
+  const bar = document.querySelector(".topbar");
+  if (bar && "IntersectionObserver" in window)
+    new IntersectionObserver(([en]) =>
+      document.body.classList.toggle("stuck", !en.isIntersecting),
+    ).observe(bar);
   document.getElementById("spclose").onclick = () => {
     set(false);
     btn.focus();
