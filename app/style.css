@@ -255,10 +255,10 @@ p {
 }
 .dash-top .wordmark b {
   font-weight: 700;
-  color: #d9920b;
+  color: #b8531a;
 }
 [data-mode="dark"] .dash-top .wordmark b {
-  color: #f4b942;
+  color: #ee8040;
 }
 .dash-top .tag-line {
   font-weight: 400;
@@ -2543,7 +2543,7 @@ body {
   letter-spacing: -0.01em;
 }
 .topbar .wordmark b {
-  color: #e0a43a;
+  color: #ee8040;
 }
 .topbar .acct {
   margin-left: auto;
@@ -2565,7 +2565,7 @@ body {
   box-shadow: none;
 }
 .topbar :focus-visible {
-  outline-color: #e0a43a;
+  outline-color: #ee8040;
 }
 .searchpanel {
   background: var(--surface);
@@ -2621,10 +2621,10 @@ body:not([data-page="home"]) .mast {
   margin-top: 0.3rem !important;
 }
 .mast-name b {
-  color: #b3541e;
+  color: #b8531a;
 }
 html[data-mode="dark"] .mast-name b {
-  color: #e0a43a;
+  color: #ee8040;
 }
 
 /* the menu bar scrolls sideways when the entries do not fit, and stays at the top of the screen */

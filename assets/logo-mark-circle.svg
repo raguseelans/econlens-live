@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <title>EconLens</title>
+  <defs>
+    <mask id="mark-circle-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/>
+      <path d="M22 70 L78 30" stroke="#000" stroke-width="20" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="#1a1a17"/>
+  <path d="M22 30 L78 70" stroke="#f2f1ed" stroke-width="11" stroke-linecap="round" mask="url(#mark-circle-gap)"/>
+  <path d="M22 70 L78 30" stroke="#ee8040" stroke-width="11" stroke-linecap="round"/>
+</svg>
