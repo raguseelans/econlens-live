@@ -9,10 +9,10 @@
       try {
         document.documentElement.setAttribute(
           "data-mode",
-          localStorage.getItem("econlens-mode") === "light" ? "light" : "dark",
+          localStorage.getItem("econlens-mode") === "dark" ? "dark" : "light",
         );
       } catch (e) {
-        document.documentElement.setAttribute("data-mode", "dark");
+        document.documentElement.setAttribute("data-mode", "light");
       }
     </script>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
