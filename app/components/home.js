@@ -13,7 +13,7 @@ function haystack(e, cur) {
     e.headline,
     e.source,
     e.primary,
-    cur.specTitle(e.primary),
+    cur.topicTitle(e.primary),
     ...(e.secondary || []),
     ...(e.keywords || []),
   ]
@@ -29,7 +29,7 @@ export function cardHtml(e, cur, teacher, lead) {
   const st = statusOf(e, cur);
   let tags = "";
   if (theme)
-    tags += `<span class="badge">${esc(theme.label)}</span><span class="tag"><b class="code">${esc(e.primary)}</b> ${esc(cur.specTitle(e.primary))}</span>`;
+    tags += `<span class="badge">${esc(theme.label)}</span><span class="tag">${esc(cur.topicTitle(e.primary))}</span>`;
   // Review status is for teachers. Students only see a status when the article is marked not relevant.
   if (isNew(e)) tags += `<span class="newtag">${esc(cur.label("new_badge"))}</span>`;
   if (teacher || !e.relevant) tags += `<span class="status ${esc(st.cls)}">${esc(st.label)}</span>`;
@@ -56,15 +56,18 @@ function renderCards(ctx) {
       if (f.theme && (!theme || String(theme.id) !== f.theme)) return false;
       if (f.source && e.source !== f.source) return false;
       if (f.status && statusOf(e, cur).label !== f.status) return false;
-      if (f.code && !(e.relevant && (e.primary === f.code || (e.secondary || []).includes(f.code))))
+      if (
+        f.topic &&
+        !(e.relevant && (e.primary === f.topic || (e.secondary || []).includes(f.topic)))
+      )
         return false;
       return !q || haystack(e, cur).includes(q);
     })
     .sort((a, b) => (b.published || "").localeCompare(a.published || ""));
-  const active = !!(f.q || f.theme || f.source || f.status || f.code);
+  const active = !!(f.q || f.theme || f.source || f.status || f.topic);
   document.getElementById("count").textContent =
-    (f.code
-      ? cur.label("filtered_by_spec", { code: f.code, title: cur.specTitle(f.code) }) + " \u00b7 "
+    (f.topic
+      ? cur.label("filtered_by_topic", { title: cur.topicTitle(f.topic) }) + " \u00b7 "
       : "") +
     list.length +
     (list.length === 1 ? " article" : " articles");
@@ -117,7 +120,7 @@ export function renderHome(ctx) {
     };
   ctx.refreshCards = () => renderCards(ctx);
   document.getElementById("fclear").onclick = () => {
-    store.state.filters = { q: "", theme: "", source: "", status: "", code: "" };
+    store.state.filters = { q: "", theme: "", source: "", status: "", topic: "" };
     ctx.render();
   };
   renderCards(ctx);

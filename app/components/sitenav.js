@@ -1,8 +1,8 @@
 // The masthead, the menu bar across the top and the search panel. They sit above every page.
 import { esc } from "../util.js";
-import { currentRoute, digestHref, homeHref, specHref } from "../router.js";
+import { currentRoute, digestHref, homeHref, topicsHref } from "../router.js";
 
-const NONE = { q: "", theme: "", source: "", status: "", code: "" };
+const NONE = { q: "", theme: "", source: "", status: "", topic: "" };
 
 const GLASS =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -26,11 +26,11 @@ export function renderSiteNav(ctx) {
     route = currentRoute().name;
   const home = route === "home";
   const items = [
-    `<a href="${homeHref()}" data-go="home"${home && !f.theme && !f.code ? ' aria-current="page"' : ""}>${esc(cur.label("nav_home"))}</a>`,
+    `<a href="${homeHref()}" data-go="home"${home && !f.theme && !f.topic ? ' aria-current="page"' : ""}>${esc(cur.label("nav_home"))}</a>`,
     ...cur.themes.map(
       (t) =>
         `<a href="${homeHref()}" data-go="theme" data-theme="${esc(t.id)}" data-colour="${esc(t.colour_key)}"` +
-        `${home && String(t.id) === f.theme && !f.code ? ' aria-current="page"' : ""}><i aria-hidden="true"></i>${esc(t.short)}</a>`,
+        `${home && String(t.id) === f.theme && !f.topic ? ' aria-current="page"' : ""}><i aria-hidden="true"></i>${esc(t.short)}</a>`,
     ),
     `<a href="${digestHref()}"${route === "digest" ? ' aria-current="page"' : ""}>${esc(cur.label("weekly_digest"))}</a>`,
   ];
@@ -74,7 +74,7 @@ export function initSearch(ctx) {
   panel.innerHTML =
     '<form class="sp-form" role="search">' +
     `<input id="fq" type="search" placeholder="Search headlines, topics or terms" aria-label="${esc(cur.label("search_open"))}" autocomplete="off">` +
-    `<a class="linkbtn" href="${specHref()}">${esc(cur.label("browse_spec"))}</a>` +
+    `<a class="linkbtn" href="${topicsHref()}">${esc(cur.label("browse_topic"))}</a>` +
     `<button type="button" class="linkbtn" id="spclose">${esc(cur.label("search_close"))}</button></form>`;
   const input = document.getElementById("fq");
   const set = (open) => {
@@ -104,7 +104,7 @@ export function initSearch(ctx) {
     }
   };
   input.oninput = () => {
-    store.state.filters = { ...store.state.filters, q: input.value, theme: "", code: "" };
+    store.state.filters = { ...store.state.filters, q: input.value, theme: "", topic: "" };
     if (currentRoute().name !== "home") location.hash = homeHref();
     else if (ctx.refreshCards) {
       ctx.refreshCards(); // redraw only the cards, so the typing is not interrupted

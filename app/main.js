@@ -8,7 +8,7 @@ import { renderAccount, initLogin } from "./components/chrome.js";
 import { renderTeacherBar } from "./components/teacher.js";
 import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
-import { renderSpec } from "./components/spec.js";
+import { renderTopics } from "./components/topics.js";
 import { renderDigest } from "./components/digest.js";
 import { initSearch, renderMast, renderSiteNav } from "./components/sitenav.js";
 
@@ -39,7 +39,7 @@ async function render(force) {
   if (route.name === "article") {
     await renderArticle(ctx, route.id);
     shown = route.id;
-  } else if (route.name === "spec") renderSpec(ctx);
+  } else if (route.name === "topics") renderTopics(ctx);
   else if (route.name === "digest") renderDigest(ctx);
   else renderHome(ctx);
   if (route.sec) jumpToSection(route.sec);

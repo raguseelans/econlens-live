@@ -1,4 +1,4 @@
-// More articles that share a spec code with this one, and a way to see everything on its main code.
+// More articles that share a topic with this one, and a way to see everything on its main topic.
 import { esc, fmtDate } from "../util.js";
 import { articleHref, homeHref } from "../router.js";
 
@@ -23,18 +23,18 @@ export default {
       list
         .map(
           (e) =>
-            `<li><span class="tag"><b class="code">${esc(e.primary)}</b> ${esc(cur.specTitle(e.primary))}</span>` +
+            `<li><span class="tag">${esc(cur.topicTitle(e.primary))}</span>` +
             `<a href="${articleHref(e.id)}">${esc(e.headline)}</a>` +
             `<span class="meta">${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</span></li>`,
         )
         .join("") +
       "</ul>" +
-      `<p><a class="relspec" href="${homeHref()}" data-code="${esc(m.primary)}">${esc(cur.label("related_browse", { code: m.primary }))}</a></p></section>`
+      `<p><a class="reltopic" href="${homeHref()}" data-topic="${esc(m.primary)}">${esc(cur.label("related_browse"))}</a></p></section>`
     );
   },
 
   mount(root, art, ctx) {
-    const a = root.querySelector("a.relspec");
-    if (a) a.onclick = () => ctx.store.setFilter("code", a.dataset.code);
+    const a = root.querySelector("a.reltopic");
+    if (a) a.onclick = () => ctx.store.setFilter("topic", a.dataset.topic);
   },
 };

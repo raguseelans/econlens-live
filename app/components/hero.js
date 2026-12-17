@@ -8,17 +8,17 @@ export function heroHtml(art, ctx) {
   const theme = m ? cur.themeOf(m.primary) : null;
   const status = art.state && art.state.status;
   const link = safeUrl(meta.url);
-  // Mapping confidence and review status are for teachers. Students get the spec chips and one quiet line.
+  // Mapping confidence and review status are for teachers. Students get the topic chips and one quiet line.
   const teacher = ctx.isTeacher();
 
   let chips = "";
   if (m) {
     [m.primary, ...(m.secondary || [])].forEach((c, i) => {
-      const label = esc(c + " " + cur.specTitle(c)),
+      const label = esc(cur.topicTitle(c)),
         cls = "chip" + (i === 0 ? " primary" : "");
-      // A code with tagged points becomes a button that shows them; one without stays plain.
+      // A topic with tagged points becomes a button that shows them; one without stays plain.
       chips += cur.pointsOf(c, m.points || []).length
-        ? `<button type="button" class="${cls} has-pts" data-code="${esc(c)}" aria-expanded="false" title="${esc(cur.config.site.points_hint)}">${label}</button>`
+        ? `<button type="button" class="${cls} has-pts" data-topic="${esc(c)}" aria-expanded="false" title="${esc(cur.config.site.points_hint)}">${label}</button>`
         : `<span class="${cls}">${label}</span>`;
     });
     if (teacher && has(m.confidence_band)) {
@@ -47,7 +47,9 @@ export function heroHtml(art, ctx) {
 
   return (
     '<header class="hero">' +
-    (theme ? `<p class="eyebrow">${esc(theme.label)} &middot; ${esc(m.primary)}</p>` : "") +
+    (theme
+      ? `<p class="eyebrow">${esc(theme.label)} &middot; ${esc(cur.topicTitle(m.primary))}</p>`
+      : "") +
     `<div class="chips">${chips}</div><ul class="ptlist" hidden></ul><h1>${esc(meta.headline)}</h1>` +
     `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}</p>${intro}${banner}` +
     '<div class="toolbar no-print">' +
@@ -64,7 +66,7 @@ export function heroHtml(art, ctx) {
   );
 }
 
-// Chips with points: press one to list that code's points under the chips; press it again to close.
+// Chips with points: press one to list that topic's points under the chips; press it again to close.
 export function mountHero(app, art, ctx) {
   const box = app.querySelector(".ptlist");
   const chips = [...app.querySelectorAll(".chip.has-pts")];
@@ -79,8 +81,8 @@ export function mountHero(app, art, ctx) {
       }
       chip.setAttribute("aria-expanded", "true");
       box.innerHTML = ctx.cur
-        .pointsOf(chip.dataset.code, art.mapping.points)
-        .map((p) => `<li><b>${esc(p.id)}</b> ${esc(p.display)}</li>`)
+        .pointsOf(chip.dataset.topic, art.mapping.points)
+        .map((p) => `<li>${esc(p.display)}</li>`)
         .join("");
       box.hidden = false;
     };

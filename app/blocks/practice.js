@@ -115,8 +115,9 @@ function writtenHtml(q, cur) {
 const marks = (n, cur) => plural(n, cur.label("mark"));
 
 function pointTag(q, cur) {
-  return q.point && cur.point(q.point)
-    ? ` &middot; ${esc(cur.config.site.point_label)} ${esc(q.point)}`
+  const point = q.point && cur.point(q.point);
+  return point
+    ? ` &middot; ${esc(cur.config.site.point_label)}: ${esc(cur.topicTitle(point.topic))}`
     : "";
 }
 

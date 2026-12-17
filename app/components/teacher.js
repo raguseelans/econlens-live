@@ -9,7 +9,7 @@ function lessonText(art, cur) {
     out = [];
   out.push(`${art.meta.headline} (${art.meta.source}, ${fmtDate(art.meta.published)})`);
   if (safeUrl(art.meta.url)) out.push(art.meta.url);
-  if (m) out.push(`${cur.label("specification")} ${m.primary} ${cur.specTitle(m.primary)}`);
+  if (m) out.push(`${cur.label("specification")} ${cur.topicTitle(m.primary)}`);
   if (art.summary)
     out.push(`\n${cur.label("copy_summary")}\n` + art.summary.paragraphs.join("\n\n"));
   const terms = [...(art.key_terms || [])].sort((a, b) => a.term.localeCompare(b.term, "en-GB"));
@@ -104,20 +104,18 @@ export function renderTeacherBar(ctx, art) {
       )
       .join("");
     if (art.mapping) {
-      const codes = cur.specCodes.filter(
-        (s) => cur.pointsOf(s.code, art.mapping.points || []).length,
-      ); // a main code needs a tagged point in it
+      const topics = cur.topics.filter((t) => cur.pointsOf(t.id, art.mapping.points || []).length); // a main topic needs a tagged point in it
       html +=
-        '<label>Edit mapping <select id="mapsel"><option value="">Choose a spec code</option>' +
+        '<label>Edit mapping <select id="mapsel"><option value="">Choose a topic</option>' +
         cur.themes
           .map((t) => {
-            const inTheme = codes.filter((s) => s.theme === t.id);
+            const inTheme = topics.filter((s) => s.theme === t.id);
             return inTheme.length
               ? `<optgroup label="${esc(t.label + " " + t.name)}">` +
                   inTheme
                     .map(
                       (s) =>
-                        `<option value="${esc(s.code)}"${s.code === art.mapping.primary ? " selected" : ""}>${esc(s.code + " " + s.title)}</option>`,
+                        `<option value="${esc(s.id)}"${s.id === art.mapping.primary ? " selected" : ""}>${esc(s.title)}</option>`,
                     )
                     .join("") +
                   "</optgroup>"

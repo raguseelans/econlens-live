@@ -1356,8 +1356,8 @@ dialog .row {
     display: flex;
     align-items: center;
   }
-  .spectheme summary,
-  .specrow,
+  .topictheme summary,
+  .topicrow,
   .brand,
   .filters select,
   .tick,
@@ -1548,32 +1548,32 @@ dialog .row {
   margin-bottom: 0.2rem;
 }
 
-/* the code in a card's spec tag leads the line */
+/* topic tags on cards */
 .tag .code {
   font-family: var(--mono);
   font-weight: 700;
 }
 
-/* browse by spec: one folding section per theme, a row per spec code */
-.spectheme {
+/* browse by topic: one folding section per theme, a row per topic */
+.topictheme {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   margin: 0 0 0.8rem;
 }
-.spectheme summary {
+.topictheme summary {
   cursor: pointer;
   padding: 0.8rem 1rem;
   font-family: var(--sans);
 }
-.speclist {
+.topiclist {
   list-style: none;
   margin: 0;
   padding: 0 0.5rem 0.6rem;
 }
-.specrow {
+.topicrow {
   display: grid;
-  grid-template-columns: 4.2rem 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 0.2rem 0.7rem;
   align-items: baseline;
   padding: 0.55rem 0.5rem;
@@ -1582,19 +1582,15 @@ dialog .row {
   color: var(--ink);
   text-decoration: none;
 }
-a.specrow:hover {
+a.topicrow:hover {
   background: rgba(var(--accent-rgb), 0.12);
 }
-.specrow .code {
-  font: 600 0.85rem var(--mono);
-  color: var(--accent);
-}
-.specrow .scount {
+.topicrow .scount {
   font-size: 0.85rem;
   color: var(--muted);
   white-space: nowrap;
 }
-.specrow.empty {
+.topicrow.empty {
   opacity: 0.55;
   padding-top: 0.3rem;
   padding-bottom: 0.3rem;
@@ -1634,11 +1630,8 @@ a.specrow:hover {
   text-decoration: none;
 }
 @media (max-width: 600px) {
-  .specrow {
-    grid-template-columns: 3.6rem 1fr;
-  }
-  .specrow .scount:not(.vh) {
-    grid-column: 2;
+  .topicrow {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2777,7 +2770,7 @@ html[data-mode="dark"] .mast-name b {
   }
 }
 
-/* article, digest and spec pages share the same type */
+/* article, digest and topic pages share the same type */
 h1,
 h2 {
   font-family: var(--np-head);

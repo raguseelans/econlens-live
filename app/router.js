@@ -1,4 +1,4 @@
-// Hash routes: "#/" is the home page (the article list), "#/a/<id>" is an article, "#/spec" browses by spec code.
+// Hash routes: "#/" is the home page (the article list), "#/a/<id>" is an article, "#/topics" browses by topic.
 // Any other address falls back to the home page.
 
 export function currentRoute() {
@@ -6,7 +6,7 @@ export function currentRoute() {
   const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+))?$/.exec(location.hash);
   if (art)
     return { name: "article", id: decodeURIComponent(art[1]), ...(art[2] ? { sec: art[2] } : {}) };
-  if (/^#\/spec\/?$/.test(location.hash)) return { name: "spec" };
+  if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
   if (/^#\/digest\/?$/.test(location.hash)) return { name: "digest" };
   return { name: "home" };
 }
@@ -15,8 +15,8 @@ export function articleHref(id, sec) {
   return "#/a/" + encodeURIComponent(id) + (sec ? "/" + sec : "");
 }
 
-export function specHref() {
-  return "#/spec";
+export function topicsHref() {
+  return "#/topics";
 }
 
 export function digestHref() {
