@@ -1,6 +1,7 @@
 // The home page: search, filters and a card for each article. Cards are built from index entries only.
 import { esc, fmtDate } from "../util.js";
 import { articleHref } from "../router.js";
+import { animateHome } from "../motion.js";
 
 function statusOf(e, cur) {
   return e.relevant
@@ -24,12 +25,12 @@ function haystack(e, cur) {
 const WEEK = 7 * 24 * 3600 * 1000;
 const isNew = (e) => !!e.published && Date.now() - Date.parse(e.published) < WEEK;
 
+// Only the headline and topic show at rest, centred in the card. Hovering (or a first tap) lifts them and shows the
+// theme, source, date and two lines of summary.
 export function cardHtml(e, cur, teacher, lead) {
   const theme = e.relevant ? cur.themeOf(e.primary) : null;
   const st = statusOf(e, cur);
   let tags = "";
-  if (theme)
-    tags += `<span class="badge">${esc(theme.label)}</span><span class="tag">${esc(cur.topicTitle(e.primary))}</span>`;
   // Review status is for teachers. Students only see a status when the article is marked not relevant.
   if (isNew(e)) tags += `<span class="newtag">${esc(cur.label("new_badge"))}</span>`;
   if (teacher || !e.relevant) tags += `<span class="status ${esc(st.cls)}">${esc(st.label)}</span>`;
@@ -39,10 +40,50 @@ export function cardHtml(e, cur, teacher, lead) {
       ? `<p class="reason"><b>${esc(cur.label("why_not_relevant"))}</b> ${esc(e.reason)}</p>`
       : "";
   return (
-    `<article class="pick${lead ? " lead" : ""}"${theme ? ` data-colour="${esc(theme.colour_key)}"` : ""}><div class="tags">${tags}</div>` +
+    `<article class="pick${lead ? " lead" : ""}"${theme ? ` data-colour="${esc(theme.colour_key)}"` : ""}>` +
+    (tags ? `<div class="tags">${tags}</div>` : "") +
     `<h2><a href="${articleHref(e.id)}">${esc(e.headline)}</a></h2>` +
-    `<p class="meta">${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</p>${body}</article>`
+    (theme ? `<p class="ptopic">${esc(cur.topicTitle(e.primary))}</p>` : "") +
+    '<div class="more"><div>' +
+    `<p class="meta">${theme ? `<b>${esc(theme.label)}</b> ` : ""}${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</p>${body}` +
+    "</div></div></article>"
   );
+}
+
+const month = (iso) =>
+  iso ? new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
+
+function timelineHtml(list, cur) {
+  let last = null;
+  const items = list
+    .map((e) => {
+      const theme = e.relevant ? cur.themeOf(e.primary) : null;
+      const head =
+        month(e.published) === last
+          ? ""
+          : `<h3 class="tl-month">${esc((last = month(e.published)))}</h3>`;
+      return (
+        head +
+        `<a class="tl-entry" href="${articleHref(e.id)}"${theme ? ` data-colour="${esc(theme.colour_key)}"` : ""}>` +
+        `<b>${esc(e.headline)}</b>` +
+        (theme ? `<span class="ptopic">${esc(cur.topicTitle(e.primary))}</span>` : "") +
+        `<small>${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</small></a>`
+      );
+    })
+    .join("");
+  return `<svg class="tl-path" aria-hidden="true"><path fill="none"/></svg><span class="tl-dot" aria-hidden="true" hidden></span>${items}`;
+}
+
+// On a touch screen there is no hover: the first tap on a card shows its details, the second opens it.
+function tapToReveal(box) {
+  let touch = false;
+  box.addEventListener("pointerdown", (e) => (touch = e.pointerType !== "mouse"));
+  box.addEventListener("click", (e) => {
+    const card = e.target.closest(".pick");
+    if (!card || !touch || e.detail === 0 || card.classList.contains("open")) return;
+    e.preventDefault();
+    box.querySelectorAll(".pick").forEach((c) => c.classList.toggle("open", c === card));
+  });
 }
 
 function renderCards(ctx) {
@@ -78,6 +119,11 @@ function renderCards(ctx) {
         .map((e, i) => cardHtml(e, cur, ctx.isTeacher(), i === 0 && list.length > 2 && !active))
         .join("")
     : '<p class="empty" style="grid-column:1/-1">No articles match. Try clearing the search or filters.</p>';
+  const history = document.getElementById("history");
+  const timeline = document.getElementById("timeline");
+  history.hidden = !list.length;
+  timeline.innerHTML = timelineHtml(list, cur);
+  animateHome([...document.querySelectorAll("#cards .pick")], timeline);
 }
 
 const options = (pairs, current, all) =>
@@ -98,7 +144,6 @@ export function renderHome(ctx) {
   const statuses = store.isTeacher()
     ? [...cur.config.statuses.map((s) => s.label), cur.label("not_relevant")]
     : [];
-  const site = cur.config.site;
   app.innerHTML =
     '<div class="dash home">' +
     (statuses.length
@@ -111,7 +156,10 @@ export function renderHome(ctx) {
       : "") +
     '<div class="filterline no-print" id="filterline" hidden><p class="count" id="count"></p>' +
     `<button type="button" class="linkbtn" id="fclear">${esc(cur.label("clear_filters"))}</button></div>` +
-    '<div class="picker" id="cards"></div></div>';
+    '<div class="picker" id="cards"></div>' +
+    `<section class="history no-print" id="history" aria-labelledby="history-h"><h2 id="history-h">${esc(cur.label("timeline_heading"))}</h2>` +
+    '<div class="timeline" id="timeline"></div></section></div>';
+  tapToReveal(document.getElementById("cards"));
   const status = document.getElementById("fst");
   if (status)
     status.onchange = (e) => {

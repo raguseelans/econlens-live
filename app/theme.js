@@ -18,6 +18,7 @@ export function initMode() {
 export function toggleMode() {
   const next = root.getAttribute("data-mode") === "dark" ? "light" : "dark";
   root.setAttribute("data-mode", next);
+  window.dispatchEvent(new Event("modechange"));
   try {
     localStorage.setItem(KEY, next);
   } catch (e) {

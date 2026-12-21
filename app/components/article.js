@@ -1,11 +1,35 @@
 // Builds an article page from the block list. It contains no article content of its own.
 import { BLOCKS } from "../blocks/index.js";
-import { heroHtml, mountHero } from "./hero.js";
+import { heroHtml, aboutHtml, mountHero } from "./hero.js";
+import { drawGlobe } from "../motion.js";
+import { readSections } from "../reader.js";
 import { articleHref, homeHref } from "../router.js";
 import { esc, jumpToSection } from "../util.js";
 
 let stopSpy = null;
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
+
+const firstSentence = (text = "") => (text.trim().match(/^.*?[.?!](?=\s|$)/) || [text.trim()])[0];
+
+// The first three names in a section, then how many more there are.
+function someOf(body, selector, ctx) {
+  const all = [...body.querySelectorAll(selector)].map((el) =>
+    (el.firstChild || el).textContent.trim(),
+  );
+  if (all.length <= 3) return all.join(", ");
+  return ctx.cur.label("teaser_more", { list: all.slice(0, 3).join(", "), n: all.length - 3 });
+}
+
+// The one sentence that shows under a heading when you hover over it.
+const TEASERS = {
+  summary: (body) => firstSentence(body.querySelector(":scope > p")?.textContent),
+  data: (body) => body.querySelector("h3")?.textContent || "",
+  theory: (body, ctx) => someOf(body, ".tiles li", ctx),
+  terms: (body, ctx) => someOf(body, "dt", ctx),
+  practice: (body, ctx) => ctx.cur.label("teaser_practice"),
+  discuss: (body) => firstSentence(body.querySelector(".discuss")?.textContent),
+  related: (body, ctx) => someOf(body, "ul.related a", ctx),
+};
 
 // Every section is a heading you tap to open, like an accordion: all start closed, and opening
 // one closes the others, so the page is a few screens shorter instead of one long scroll. The text is all still there
@@ -27,10 +51,12 @@ function foldSections(app, art, ctx, parts) {
       : ctx.cur.label("fold_read", { n: Math.max(1, Math.ceil(words(body.textContent) / 200)) });
     const title = h2.textContent;
     h2.innerHTML =
-      '<button type="button" class="foldbtn" aria-expanded="false"><span class="ft"></span><span class="fm"></span></button>';
+      '<button type="button" class="foldbtn" aria-expanded="false"><span class="fx"><span class="ft"></span>' +
+      '<span class="fp" aria-hidden="true"><span></span></span></span><span class="fm"></span></button>';
     const btn = h2.firstChild;
     btn.setAttribute("aria-controls", body.id);
     btn.querySelector(".ft").textContent = title;
+    btn.querySelector(".fp > span").textContent = TEASERS[b.id]?.(body, ctx) || "";
     const f = { sec, body, btn };
     f.set = (open) => {
       body.hidden = !open;
@@ -54,9 +80,7 @@ function foldSections(app, art, ctx, parts) {
   });
 }
 
-// The contents list marks the section you are in: the last one whose top has passed a line a third of the way down
-// the screen. It works from the scroll position (not from sections entering and leaving view), so it stays right when
-// sections above open and close.
+// The contents list marks the section that is open. reader.js fills each entry as its section is read.
 function watchSections(app) {
   if (stopSpy) stopSpy();
   const links = [...app.querySelectorAll("nav.toc a[data-scroll]")];
@@ -65,11 +89,8 @@ function watchSections(app) {
   let frame = 0;
   const update = () => {
     frame = 0;
-    const line = window.innerHeight * 0.33;
-    let cur = -1;
-    secs.forEach((el, i) => {
-      if (el && el.getBoundingClientRect().top <= line) cur = i;
-    });
+    // the section that is open is the one you are in
+    const cur = secs.findIndex((el) => el && el.classList.contains("opened"));
     links.forEach((l, i) => {
       const on = i === cur;
       l.classList.toggle("active", on);
@@ -113,6 +134,9 @@ export async function renderArticle(ctx, id) {
   ctx.renderTeacherBar(art);
 
   const parts = BLOCKS.map((b) => ({ b, html: b.render(art, ctx) })).filter((p) => p.html);
+  // the topic chips open the first section
+  const about = aboutHtml(art, ctx);
+  if (about && parts.length) parts[0].html = parts[0].html.replace("</h2>", () => "</h2>" + about);
   app.innerHTML =
     '<div class="layout"><main>' +
     heroHtml(art, ctx) +
@@ -144,5 +168,7 @@ export async function renderArticle(ctx, id) {
   mountHero(app, art, ctx);
   watchSections(app);
   parts.forEach((p) => p.b.mount && p.b.mount(app, art, ctx));
+  readSections(app);
+  drawGlobe(app.querySelector("header.hero .vbg"), { size: 1 });
   document.title = `${art.meta.headline} | ${ctx.cur.config.site.name}`;
 }

@@ -10,7 +10,8 @@ import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
 import { renderTopics } from "./components/topics.js";
 import { renderDigest } from "./components/digest.js";
-import { initSearch, renderMast, renderSiteNav } from "./components/sitenav.js";
+import { initSearch, renderMast, renderSiteNav, drawMast } from "./components/sitenav.js";
+import { initMotion, leavePage } from "./motion.js";
 
 const ctx = {
   store,
@@ -32,6 +33,7 @@ async function render(force) {
   }
   document.body.dataset.colour = "";
   document.body.dataset.page = route.name;
+  if (shown !== null || route.name !== "home") leavePage();
   ctx.refreshCards = null;
   renderAccount(ctx);
   renderSiteNav(ctx);
@@ -44,10 +46,12 @@ async function render(force) {
   else renderHome(ctx);
   if (route.sec) jumpToSection(route.sec);
   else focusHeading();
+  if (route.name === "home") drawMast();
 }
 
 async function start() {
   initMode();
+  initMotion();
   try {
     await store.init();
     ctx.cur = makeCurriculum(store.state.config);

@@ -25,7 +25,9 @@ export default {
           (e) =>
             `<li><span class="tag">${esc(cur.topicTitle(e.primary))}</span>` +
             `<a href="${articleHref(e.id)}">${esc(e.headline)}</a>` +
-            `<span class="meta">${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</span></li>`,
+            `<span class="meta">${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</span>` +
+            (e.summary ? `<span class="more"><span>${esc(e.summary)}</span></span>` : "") +
+            "</li>",
         )
         .join("") +
       "</ul>" +

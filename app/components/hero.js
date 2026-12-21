@@ -11,26 +11,7 @@ export function heroHtml(art, ctx) {
   // Mapping confidence and review status are for teachers. Students get the topic chips and one quiet line.
   const teacher = ctx.isTeacher();
 
-  let chips = "";
-  if (m) {
-    [m.primary, ...(m.secondary || [])].forEach((c, i) => {
-      const label = esc(cur.topicTitle(c)),
-        cls = "chip" + (i === 0 ? " primary" : "");
-      // A topic with tagged points becomes a button that shows them; one without stays plain.
-      chips += cur.pointsOf(c, m.points || []).length
-        ? `<button type="button" class="${cls} has-pts" data-topic="${esc(c)}" aria-expanded="false" title="${esc(cur.config.site.points_hint)}">${label}</button>`
-        : `<span class="${cls}">${label}</span>`;
-    });
-    if (teacher && has(m.confidence_band)) {
-      const n = typeof m.confidence === "number" ? ` (${Math.round(m.confidence * 100)}%)` : ""; // numeric score exists only in teacher files
-      chips += `<span class="chip">${esc(cur.label("mapping_confidence", { band: m.confidence_band }))}${esc(n)}</span>`;
-    }
-  }
-  if (teacher && status)
-    chips += `<span class="status ${esc(status)}" style="margin-left:0">${esc(cur.status(status).label)}</span>`;
-
   let intro = "";
-  if (m && has(m.justification)) intro += `<p>${esc(m.justification)}</p>`;
   if (!art.relevance.relevant)
     intro += `<p><b>${esc(cur.label("not_relevant_note"))}</b> ${esc(art.relevance.reason)}</p>`;
 
@@ -45,12 +26,14 @@ export function heroHtml(art, ctx) {
     banner +=
       '<p class="banner warn">There is no link to the original article. Students need one before this is published.</p>';
 
+  // The opening panel holds the headline, over the globe. The topic chips and why the article was chosen open the
+  // first section instead (see aboutHtml).
   return (
-    '<header class="hero">' +
+    '<header class="hero"><div class="vbg no-print"></div><div class="hero-in">' +
     (theme
       ? `<p class="eyebrow">${esc(theme.label)} &middot; ${esc(cur.topicTitle(m.primary))}</p>`
       : "") +
-    `<div class="chips">${chips}</div><ul class="ptlist" hidden></ul><h1>${esc(meta.headline)}</h1>` +
+    `<h1>${esc(meta.headline)}</h1>` +
     `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}</p>${intro}${banner}` +
     '<div class="toolbar no-print">' +
     (link
@@ -62,8 +45,33 @@ export function heroHtml(art, ctx) {
     (link
       ? `<p class="print-link note" style="margin-top:.6rem">${esc(cur.label("read_full"))}: ${esc(link)}</p>`
       : "") +
-    "</header>"
+    "</div></header>"
   );
+}
+
+export function aboutHtml(art, ctx) {
+  const cur = ctx.cur,
+    m = art.mapping;
+  if (!m) return "";
+  let chips = "";
+  [m.primary, ...(m.secondary || [])].forEach((c, i) => {
+    const label = esc(cur.topicTitle(c)),
+      cls = "chip" + (i === 0 ? " primary" : "");
+    // A topic with tagged points becomes a button that shows them; one without stays plain.
+    chips += cur.pointsOf(c, m.points || []).length
+      ? `<button type="button" class="${cls} has-pts" data-topic="${esc(c)}" aria-expanded="false" title="${esc(cur.config.site.points_hint)}">${label}</button>`
+      : `<span class="${cls}">${label}</span>`;
+  });
+  const teacher = ctx.isTeacher();
+  const status = art.state && art.state.status;
+  if (teacher && has(m.confidence_band)) {
+    const n = typeof m.confidence === "number" ? ` (${Math.round(m.confidence * 100)}%)` : ""; // numeric score exists only in teacher files
+    chips += `<span class="chip">${esc(cur.label("mapping_confidence", { band: m.confidence_band }))}${esc(n)}</span>`;
+  }
+  if (teacher && status)
+    chips += `<span class="status ${esc(status)}" style="margin-left:0">${esc(cur.status(status).label)}</span>`;
+  const why = has(m.justification) ? `<p class="why">${esc(m.justification)}</p>` : "";
+  return `<div class="about"><div class="chips">${chips}</div><ul class="ptlist" hidden></ul>${why}</div>`;
 }
 
 // Chips with points: press one to list that topic's points under the chips; press it again to close.

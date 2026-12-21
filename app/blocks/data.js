@@ -29,9 +29,9 @@ export default {
     const v = art.visuals;
     if (!v) return "";
     let html = "";
-    const t = v.trend,
-      series = t ? trendSeries(t) : [];
-    if (series.length) {
+    for (const t of [v.trend, ...(Array.isArray(v.more_trends) ? v.more_trends : [])]) {
+      const series = t ? trendSeries(t) : [];
+      if (!series.length) continue;
       html +=
         `<div class="panel" style="margin-bottom:1rem">${has(t.title) ? `<h3>${esc(t.title)}</h3>` : ""}${takeaway(trendTakeaway(t, series, ctx.cur))}` +
         trendLegend(series) +

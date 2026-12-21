@@ -1,13 +1,14 @@
 // The masthead, the menu bar across the top and the search panel. They sit above every page.
 import { esc } from "../util.js";
 import { currentRoute, digestHref, homeHref, topicsHref } from "../router.js";
+import { drawGlobe, scrollToEl } from "../motion.js";
 
 const NONE = { q: "", theme: "", source: "", status: "", topic: "" };
 
 const GLASS =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-// The date line and the large name at the top of the home page.
+// The opening screen of the home page: date, large name, tagline and a button, over a turning globe.
 export function renderMast(ctx, first, second) {
   const day = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
@@ -15,8 +16,17 @@ export function renderMast(ctx, first, second) {
     month: "long",
     year: "numeric",
   });
-  document.getElementById("mast").innerHTML =
-    `<p class="mast-date">${esc(day)}</p><p class="mast-name">${esc(first)}<b>${esc(second)}</b></p>`;
+  const mast = document.getElementById("mast");
+  mast.innerHTML =
+    '<div class="vbg"></div><div class="mast-in">' +
+    `<p class="mast-date">${esc(day)}</p><p class="mast-name">${esc(first)}<b>${esc(second)}</b></p>` +
+    `<p class="mast-tag">${esc(ctx.cur.config.site.tagline)}</p>` +
+    `<button type="button" class="mast-cta" id="latest">${esc(ctx.cur.label("read_latest"))}</button></div>`;
+  mast.querySelector("#latest").onclick = () => scrollToEl(document.getElementById("app"));
+}
+
+export function drawMast() {
+  drawGlobe(document.querySelector("#mast .vbg"), { size: 1.1 });
 }
 
 // One link for the home page, one for each theme (in its colour) and one for the weekly digest.
@@ -36,32 +46,25 @@ export function renderSiteNav(ctx) {
   ];
   const nav = document.getElementById("sitenav");
   nav.setAttribute("aria-label", cur.label("nav_sections"));
-  // The magnifier and the name join the menu once the top bar has scrolled out of view.
-  const word = document.querySelector(".topbar .wordmark");
-  const tools =
-    '<span class="nav-tools">' +
-    `<button type="button" id="navsearch" aria-label="${esc(cur.label("search_open"))}">${GLASS}</button>` +
-    `<a class="nav-brand" href="${homeHref()}">${word ? word.innerHTML : ""}</a></span>`;
-  nav.innerHTML = tools + items.join("");
+  nav.innerHTML = items.join("");
   nav.onclick = (e) => {
-    if (e.target.closest("#navsearch")) {
-      window.scrollTo(0, 0); // the search field lives under the top bar
-      document.getElementById("searchbtn").click();
-      return;
-    }
     const a = e.target.closest("a[data-go]");
     if (!a) return;
     e.preventDefault();
-    store.state.filters = {
-      ...NONE,
-      theme: a.dataset.go === "theme" ? a.dataset.theme : "",
-    };
+    const theme = a.dataset.go === "theme" ? a.dataset.theme : "";
+    store.state.filters = { ...NONE, theme };
     if (currentRoute().name === "home") ctx.render();
     else location.hash = homeHref();
+    // a theme goes straight to its stories; Home goes back to the opening screen
+    setTimeout(
+      () => (theme ? scrollToEl(document.getElementById("app")) : window.scrollTo(0, 0)),
+      60,
+    );
   };
   // On a phone the menu scrolls sideways; keep the current entry in view.
   const on = nav.querySelector('[aria-current="page"]');
-  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, on.offsetLeft - 16);
+  if (on && nav.scrollWidth > nav.clientWidth)
+    nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16;
 }
 
 // The magnifying glass opens a search field. Typing there filters the articles on the home page.
@@ -82,15 +85,18 @@ export function initSearch(ctx) {
     btn.setAttribute("aria-expanded", String(open));
     if (open) {
       input.value = store.state.filters.q;
-      input.focus();
+      if (currentRoute().name === "home") scrollToEl(document.getElementById("app"));
+      input.focus({ preventScroll: true });
     }
   };
   btn.onclick = () => set(panel.hidden);
-  const bar = document.querySelector(".topbar");
-  if (bar && "IntersectionObserver" in window)
-    new IntersectionObserver(([en]) =>
-      document.body.classList.toggle("stuck", !en.isIntersecting),
-    ).observe(bar);
+  // the name joins the menu once the opening screen has scrolled away
+  const mast = document.getElementById("mast");
+  if ("IntersectionObserver" in window)
+    new IntersectionObserver(
+      ([en]) => document.body.classList.toggle("stuck", !en.isIntersecting),
+      { rootMargin: "-60px 0px 0px 0px" },
+    ).observe(mast);
   document.getElementById("spclose").onclick = () => {
     set(false);
     btn.focus();
