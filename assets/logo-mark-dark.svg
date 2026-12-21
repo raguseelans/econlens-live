@@ -8,5 +8,5 @@
   </defs>
   <circle cx="50" cy="50" r="43" fill="none" stroke="#f2f1ed" stroke-width="8"/>
   <path d="M27 33 L73 67" stroke="#f2f1ed" stroke-width="9" stroke-linecap="round" mask="url(#mark-dark-gap)"/>
-  <path d="M27 67 L73 33" stroke="#ee8040" stroke-width="9" stroke-linecap="round"/>
+  <path d="M27 67 L73 33" stroke="#b8531a" stroke-width="9" stroke-linecap="round"/>
 </svg>

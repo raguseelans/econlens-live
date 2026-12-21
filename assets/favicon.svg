@@ -6,7 +6,7 @@
       <path d="M22 70 L78 30" stroke="#000" stroke-width="20" stroke-linecap="round"/>
     </mask>
   </defs>
-  <circle cx="50" cy="50" r="50" fill="#1a1a17"/>
+  <circle cx="50" cy="50" r="50" fill="#291c14"/>
   <path d="M22 30 L78 70" stroke="#f2f1ed" stroke-width="11" stroke-linecap="round" mask="url(#favicon-gap)"/>
-  <path d="M22 70 L78 30" stroke="#ee8040" stroke-width="11" stroke-linecap="round"/>
+  <path d="M22 70 L78 30" stroke="#b8531a" stroke-width="11" stroke-linecap="round"/>
 </svg>
