@@ -1281,15 +1281,19 @@ dialog.editor {
   width: 100%;
 }
 dialog.publish del,
-dialog.publish ins {
+dialog.publish ins,
+.suggestion del,
+.suggestion ins {
   display: block;
   margin: 0.3rem 0;
   text-decoration-thickness: 1px;
 }
-dialog.publish del {
+dialog.publish del,
+.suggestion del {
   color: var(--muted);
 }
-dialog.publish ins {
+dialog.publish ins,
+.suggestion ins {
   text-decoration: none;
   border-left: 3px solid var(--good);
   padding-left: 0.5rem;
@@ -1393,6 +1397,15 @@ dialog.editor .row {
   align-items: center;
   flex-wrap: wrap;
   margin-top: 0.8rem;
+}
+.suggestion {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+}
+.suggestion .row {
+  gap: 0.5rem;
 }
 .spin {
   display: inline-block;

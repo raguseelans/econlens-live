@@ -26,7 +26,8 @@ const round = (v, decimals) => Math.round(v * 10 ** decimals) / 10 ** decimals;
 
 // Figures that neither the published article nor its source had. Without a record, every figure new to the article.
 export function newFigures(published, field, value) {
-  const { source_check: sheet, ...content } = published;
+  const sheet = published.source_check;
+  const content = { ...published, source_check: undefined, suggestions: undefined };
   const had = new Set(figures(JSON.stringify(content)).map((n) => n.value));
   const stated = (n) =>
     (sheet ? sheet.figures : []).some(

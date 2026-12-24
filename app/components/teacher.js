@@ -3,6 +3,7 @@
 import { esc, safeUrl, fmtDate, plural } from "../util.js";
 import * as publisher from "../publish.js";
 import * as drafts from "../drafts.js";
+import * as suggestions from "../suggestions.js";
 import { openEditor } from "./editor.js";
 import { newCopying, newFigures } from "../factcheck.js";
 
@@ -110,17 +111,20 @@ function pieces(field, value) {
   );
 }
 
-// Only the pieces that differ, old struck through and new beneath; and the new order if pieces moved.
-function textLine(ctx, entry, c) {
+function partName(ctx, field, value) {
   const heading = {
     summary: "summary_heading",
     why_it_matters: "why_heading",
     points: null,
     chain: "chain_heading",
-  }[c.field];
-  const label = heading ? ctx.cur.label(heading) : c.after.title || "Points";
-  const before = pieces(c.field, c.before),
-    after = pieces(c.field, c.after);
+  }[field];
+  return heading ? ctx.cur.label(heading) : value.title || "Points";
+}
+
+// Only the pieces that differ, old struck through and new beneath; and the new order if pieces moved.
+function diffHtml(field, was, now) {
+  const before = pieces(field, was),
+    after = pieces(field, now);
   const only = (from, other, tag) =>
     from
       .filter((p) => !other.includes(p))
@@ -131,7 +135,40 @@ function textLine(ctx, entry, c) {
     kept(before, after) === kept(after, before)
       ? ""
       : `New order:<ol>${after.map((p) => `<li>${esc(p)}</li>`).join("")}</ol>`;
-  return `<li><b>${esc(entry.headline)}</b><br>${esc(label)}:${only(before, after, "del")}${only(after, before, "ins")}${moved}</li>`;
+  return only(before, after, "del") + only(after, before, "ins") + moved;
+}
+
+function textLine(ctx, entry, c) {
+  return `<li><b>${esc(entry.headline)}</b><br>${esc(partName(ctx, c.field, c.after))}:${diffHtml(c.field, c.before, c.after)}</li>`;
+}
+
+// Claude's proposals for the article being read, and where else some are waiting.
+function suggestionsHtml(ctx, art) {
+  const published = art && ctx.store.publishedArticle(art.id);
+  if (published) {
+    return suggestions
+      .waiting(published)
+      .map((s) => {
+        const now = drafts.valueOf(published, s.field);
+        const name = partName(ctx, s.field, s.after);
+        return (
+          `<div class="suggestion"><b>Claude suggests a change to: ${esc(name)}</b><p>${esc(s.why)}</p>` +
+          (drafts.same(s.before, now)
+            ? ""
+            : '<p class="err">This part has been edited since. Using the suggestion would replace that edit.</p>') +
+          diffHtml(s.field, now, s.after) +
+          `<div class="row"><button class="btn primary" data-use="${esc(s.field)}">Use it</button>` +
+          `<button class="btn" data-reject="${esc(s.field)}">Reject</button></div></div>`
+        );
+      })
+      .join("");
+  }
+  const links = ctx.store.state.teacherIndex.articles
+    .filter((e) => e.suggestions > 0)
+    .map((e) => `<a href="#/a/${esc(e.id)}">${esc(e.headline)}</a>`);
+  return links.length
+    ? `<p class="note">Claude has suggestions waiting for: ${links.join("; ")}</p>`
+    : "";
 }
 
 // What is about to change, in words: headline, then old and new.
@@ -144,6 +181,8 @@ function changeLines(ctx) {
   return publisher.changes().map((c) => {
     const entry = store.state.teacherIndex.articles.find((e) => e.id === c.article);
     if (drafts.FIELDS.includes(c.field)) return textLine(ctx, entry, c);
+    if (c.field === "suggestion")
+      return `<li><b>${esc(entry.headline)}</b><br>Remove Claude\u2019s suggestion (${esc(c.before.field.replace(/_/g, " "))})</li>`;
     const what = c.field === "status" ? "Status" : "Main topic";
     return `<li><b>${esc(entry.headline)}</b><br>${what}: ${esc(name(c.field, c.before))} \u2192 ${esc(name(c.field, c.after))}</li>`;
   });
@@ -319,7 +358,7 @@ export function renderTeacherBar(ctx, art) {
         : "") +
       '<button class="linkbtn inline" id="clearreview">clear local changes</button>.</p>';
   }
-  html += progressHtml();
+  html += suggestionsHtml(ctx, art) + progressHtml();
   bar.innerHTML = html + "</div>";
   bar.hidden = false;
 
@@ -355,6 +394,20 @@ export function renderTeacherBar(ctx, art) {
   bar.querySelectorAll("[data-edit]").forEach((b) => {
     b.onclick = () => openEditor(ctx, art.id, b.dataset.edit);
   });
+  const answer = (button, field, act) => {
+    const published = store.publishedArticle(art.id);
+    const s = published.suggestions.find((x) => x.field === field);
+    button.onclick = () => {
+      act(s, published);
+      ctx.render();
+    };
+  };
+  bar.querySelectorAll("[data-use]").forEach((b) => {
+    answer(b, b.dataset.use, (s, published) => suggestions.use(art.id, published, s));
+  });
+  bar.querySelectorAll("[data-reject]").forEach((b) => {
+    answer(b, b.dataset.reject, (s) => suggestions.reject(art.id, s));
+  });
   document.getElementById("syncbtn").onclick = () => askToSync(ctx);
   const pub = document.getElementById("pubbtn");
   if (pub) pub.onclick = () => confirmPublish(ctx);
@@ -383,6 +436,7 @@ export function renderTeacherBar(ctx, art) {
       if (confirm("Clear all changes saved in this browser, including drafts of text?")) {
         store.clearReview();
         drafts.clear();
+        suggestions.clear();
         ctx.render();
       }
     };

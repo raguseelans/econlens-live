@@ -2,6 +2,7 @@
 // applies and publishes them. The script address and the teacher's code are kept in this browser only.
 import * as store from "./store.js";
 import * as drafts from "./drafts.js";
+import * as suggestions from "./suggestions.js";
 
 const SETTINGS = "econlens-publish"; // localStorage if remembered, otherwise sessionStorage
 const PENDING = "econlens-publishing"; // the publish under way, so a reload can pick it up again
@@ -79,7 +80,8 @@ export function changes() {
       .filter((field) => review[field] && review[field] !== entry[field])
       .map((field) => ({ article: id, field, before: entry[field], after: review[field] }));
   });
-  return [...decisions, ...text];
+  const answered = suggestions.changes().filter((c) => entries.has(c.article));
+  return [...decisions, ...text, ...answered];
 }
 
 async function call(body) {

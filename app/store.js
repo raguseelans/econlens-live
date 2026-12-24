@@ -2,6 +2,7 @@
 // encrypted. It knows nothing about the economics inside them.
 import { deriveKey, decryptJson } from "./crypto.js";
 import * as drafts from "./drafts.js";
+import * as suggestions from "./suggestions.js";
 
 export const SUPPORTED_CONTRACT = ["0.1", "0.2", "0.3", "0.4", "0.5"]; // major.minor versions this app can display
 const REVIEW_KEY = "econlens-review";
@@ -119,14 +120,20 @@ export function clearReview() {
 // Changes that have been saved to the database: show them as they now are and stop listing them as unsaved.
 export function commitPublished(changes) {
   if (!isTeacher()) return;
-  changes.forEach(({ article, field, after }) => {
+  changes.forEach(({ article, field, before, after }) => {
     const review = { [field]: after };
     const cached = articleCache.get(article);
     const entry = state.teacherIndex.articles.find((e) => e.id === article);
+    if (field === "suggestion") {
+      suggestionGone(article, before.field);
+      return;
+    }
     if (drafts.FIELDS.includes(field)) {
       if (cached) articleCache.set(article, drafts.withValue(cached, field, after));
       if (entry && field === "summary") entry.summary = after[0];
       drafts.published(article, field, after);
+      const taken = cached && (cached.suggestions || []).find((x) => x.field === field);
+      if (taken && drafts.same(taken.after, after)) suggestionGone(article, field);
       return;
     }
     if (cached) articleCache.set(article, applyReview(cached, review));
@@ -136,6 +143,16 @@ export function commitPublished(changes) {
     if (unsaved && !Object.keys(unsaved).length) delete state.review[article];
   });
   saveReview();
+}
+
+// This suggestion has been removed from what is stored.
+function suggestionGone(article, field) {
+  suggestions.forget(article, field);
+  const cached = articleCache.get(article);
+  const held = ((cached && cached.suggestions) || []).filter((x) => x.field !== field);
+  if (cached) articleCache.set(article, { ...cached, suggestions: held });
+  const entry = state.teacherIndex.articles.find((e) => e.id === article);
+  if (entry && entry.suggestions) entry.suggestions -= 1;
 }
 
 function saveReview() {
