@@ -5,6 +5,7 @@ import * as publisher from "../publish.js";
 import * as drafts from "../drafts.js";
 import * as suggestions from "../suggestions.js";
 import { openEditor } from "./editor.js";
+import { openTeachers } from "./teachers.js";
 import { newCopying, newFigures } from "../factcheck.js";
 
 const BUTTON_CLASS = { approved: "good", flagged: "bad" };
@@ -270,6 +271,17 @@ async function syncDrafts(ctx) {
   if (await publisher.sync()) ctx.render();
 }
 
+function askForTeachers(ctx) {
+  if (publisher.settings()) return openTeachers();
+  scriptDialog({
+    title: "Manage teachers",
+    body: "<p>Choose who can publish changes.</p>",
+    action: "Continue",
+    onOk: openTeachers,
+    again: () => askForTeachers(ctx),
+  });
+}
+
 function askToSync(ctx) {
   if (publisher.settings()) return syncDrafts(ctx);
   scriptDialog({
@@ -345,6 +357,7 @@ export function renderTeacherBar(ctx, art) {
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
   html += `<button class="linkbtn inline" id="syncbtn"${publisher.busy() ? " disabled" : ""}>Sync drafts</button>`;
+  html += '<button class="linkbtn inline" id="teachersbtn">Manage teachers</button>';
   html += "</div>";
   if (changes) {
     html +=
@@ -408,6 +421,7 @@ export function renderTeacherBar(ctx, art) {
   bar.querySelectorAll("[data-reject]").forEach((b) => {
     answer(b, b.dataset.reject, (s) => suggestions.reject(art.id, s));
   });
+  document.getElementById("teachersbtn").onclick = () => askForTeachers(ctx);
   document.getElementById("syncbtn").onclick = () => askToSync(ctx);
   const pub = document.getElementById("pubbtn");
   if (pub) pub.onclick = () => confirmPublish(ctx);

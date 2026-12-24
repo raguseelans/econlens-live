@@ -1407,6 +1407,9 @@ dialog.editor .row {
 .suggestion .row {
   gap: 0.5rem;
 }
+dialog.editor .teachers li {
+  margin: 0.4rem 0;
+}
 .spin {
   display: inline-block;
   width: 0.8em;

@@ -95,6 +95,26 @@ async function call(body) {
   return response.json();
 }
 
+// The owner's requests about who may publish. Returns the script's answer, or one saying why there is none.
+export async function manage(request) {
+  try {
+    const reply = await call(request);
+    if (reply.ok) return reply;
+    if (reply.error === "code") forgetSettings();
+    const why = {
+      owner: "Only the person who set up publishing can do this.",
+      unknown: "Your Google script needs updating before it can do this.",
+    };
+    return {
+      ok: false,
+      why:
+        why[reply.error] || ERRORS[reply.error] || reply.detail || "The script could not do that.",
+    };
+  } catch (e) {
+    return { ok: false, why: "Could not reach your Google script. Check your connection." };
+  }
+}
+
 // Exchanges drafts with the copy kept by the Google script. `quiet` leaves the progress message as it is.
 export async function sync(quiet) {
   const say = quiet ? () => {} : show;
