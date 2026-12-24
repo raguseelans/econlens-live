@@ -1275,6 +1275,26 @@ dialog .row {
   gap: 0.5rem;
   justify-content: flex-end;
 }
+dialog.publish,
+dialog.editor {
+  max-width: min(94vw, 640px);
+  width: 100%;
+}
+dialog.publish del,
+dialog.publish ins {
+  display: block;
+  margin: 0.3rem 0;
+  text-decoration-thickness: 1px;
+}
+dialog.publish del {
+  color: var(--muted);
+}
+dialog.publish ins {
+  text-decoration: none;
+  border-left: 3px solid var(--good);
+  padding-left: 0.5rem;
+}
+dialog.editor h2,
 dialog.publish h2 {
   font-size: 1.15rem;
   margin: 0 0 0.6rem;
@@ -1301,6 +1321,42 @@ dialog.publish .tick input {
 dialog.publish .row {
   flex-wrap: wrap;
   align-items: center;
+}
+dialog.editor label {
+  display: block;
+  font-weight: 600;
+  margin-top: 0.8rem;
+}
+dialog.editor textarea {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0.3rem 0;
+  background: var(--bg);
+  color: var(--ink);
+  resize: vertical;
+}
+dialog.editor .hint,
+dialog.editor .warn,
+dialog.editor .stale {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.2rem 0;
+}
+dialog.editor .warn,
+dialog.editor .stale {
+  color: var(--bad);
+}
+dialog.editor .row {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
 }
 .spin {
   display: inline-block;

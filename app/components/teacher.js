@@ -2,6 +2,8 @@
 // Changes are kept in this browser until they are published (see publish.js), or downloaded as a review file.
 import { esc, safeUrl, fmtDate, plural } from "../util.js";
 import * as publisher from "../publish.js";
+import * as drafts from "../drafts.js";
+import { openEditor } from "./editor.js";
 
 const BUTTON_CLASS = { approved: "good", flagged: "bad" };
 
@@ -87,6 +89,19 @@ export function printHandout(art, cur, withAnswers) {
   window.print();
 }
 
+// Only the paragraphs that differ, old struck through and new beneath.
+function textLine(ctx, entry, c) {
+  const heading = { summary: "summary_heading", why_it_matters: "why_heading" }[c.field];
+  const label = ctx.cur.label(heading);
+  const only = (from, other, tag) =>
+    from
+      .filter((p) => !other.includes(p))
+      .map((p) => `<${tag}>${esc(p)}</${tag}>`)
+      .join("");
+  const moved = only(c.before, c.after, "del") + only(c.after, c.before, "ins");
+  return `<li><b>${esc(entry.headline)}</b><br>${esc(label)}:${moved || " paragraphs reordered"}</li>`;
+}
+
 // What is about to change, in words: headline, then old and new.
 function changeLines(ctx) {
   const { store, cur } = ctx;
@@ -96,6 +111,7 @@ function changeLines(ctx) {
       : cur.topicTitle(value) || value;
   return publisher.changes().map((c) => {
     const entry = store.state.teacherIndex.articles.find((e) => e.id === c.article);
+    if (drafts.TEXT_FIELDS.includes(c.field)) return textLine(ctx, entry, c);
     const what = c.field === "status" ? "Status" : "Main topic";
     return `<li><b>${esc(entry.headline)}</b><br>${what}: ${esc(name(c.field, c.before))} \u2192 ${esc(name(c.field, c.after))}</li>`;
   });
@@ -206,6 +222,7 @@ export function renderTeacherBar(ctx, art) {
         "</select></label>";
     }
     html +=
+      (art.summary ? '<button class="btn" id="editbtn">Edit summary</button>' : "") +
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
@@ -214,7 +231,12 @@ export function renderTeacherBar(ctx, art) {
     html +=
       `<p class="note">${plural(changes, "change")} not yet published. ` +
       `<button class="btn primary" id="pubbtn"${publisher.busy() ? " disabled" : ""}>Publish</button> ` +
-      '<button class="linkbtn inline" id="dlreview">Download review file</button>, <button class="linkbtn inline" id="copyreview">copy it</button> or ' +
+      (art && drafts.TEXT_FIELDS.some((f) => drafts.get(art.id, f))
+        ? "This page shows your draft. "
+        : "") +
+      (store.reviewCount()
+        ? '<button class="linkbtn inline" id="dlreview">Download review file</button>, <button class="linkbtn inline" id="copyreview">copy it</button> or '
+        : "") +
       '<button class="linkbtn inline" id="clearreview">clear local changes</button>.</p>';
   }
   html += progressHtml();
@@ -250,6 +272,8 @@ export function renderTeacherBar(ctx, art) {
     ha = document.getElementById("hand-a");
   if (hq) hq.onclick = () => printHandout(art, cur, false);
   if (ha) ha.onclick = () => printHandout(art, cur, true);
+  const edit = document.getElementById("editbtn");
+  if (edit) edit.onclick = () => openEditor(ctx, art.id);
   const pub = document.getElementById("pubbtn");
   if (pub) pub.onclick = () => confirmPublish(ctx);
   const reload = document.getElementById("pubreload");
@@ -274,8 +298,9 @@ export function renderTeacherBar(ctx, art) {
   const clr = document.getElementById("clearreview");
   if (clr)
     clr.onclick = () => {
-      if (confirm("Clear all changes saved in this browser?")) {
+      if (confirm("Clear all changes saved in this browser, including drafts of text?")) {
         store.clearReview();
+        drafts.clear();
         ctx.render();
       }
     };

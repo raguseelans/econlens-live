@@ -1,6 +1,7 @@
 // Publishing from the teacher view. The changes go to the teacher's Google script, which starts the GitHub job that
 // applies and publishes them. The script address and the teacher's code are kept in this browser only.
 import * as store from "./store.js";
+import * as drafts from "./drafts.js";
 
 const SETTINGS = "econlens-publish"; // localStorage if remembered, otherwise sessionStorage
 const PENDING = "econlens-publishing"; // the publish under way, so a reload can pick it up again
@@ -62,17 +63,19 @@ export function forgetSettings() {
   write(localStorage, SETTINGS, null);
 }
 
-// What differs between the teacher's unsaved decisions and the articles as loaded.
+// What differs between the teacher's unsaved decisions and drafts and the articles as loaded.
 export function changes() {
   if (!store.isTeacher()) return [];
   const entries = new Map(store.state.teacherIndex.articles.map((e) => [e.id, e]));
-  return Object.entries(store.state.review).flatMap(([id, review]) => {
+  const text = drafts.all().filter((d) => entries.has(d.article));
+  const decisions = Object.entries(store.state.review).flatMap(([id, review]) => {
     const entry = entries.get(id);
     if (!entry) return [];
     return ["status", "primary"]
       .filter((field) => review[field] && review[field] !== entry[field])
       .map((field) => ({ article: id, field, before: entry[field], after: review[field] }));
   });
+  return [...decisions, ...text];
 }
 
 async function call(body) {

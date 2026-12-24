@@ -1,6 +1,7 @@
 // Loads the published files and holds the app's state. It knows where files are and how they are
 // encrypted. It knows nothing about the economics inside them.
 import { deriveKey, decryptJson } from "./crypto.js";
+import * as drafts from "./drafts.js";
 
 export const SUPPORTED_CONTRACT = ["0.1", "0.2", "0.3", "0.4", "0.5"]; // major.minor versions this app can display
 const REVIEW_KEY = "econlens-review";
@@ -80,8 +81,11 @@ export async function loadArticle(id) {
     const blob = await getJson(entry.file);
     articleCache.set(id, isTeacher() ? await decryptJson(state.teacherKey, blob) : blob);
   }
-  return isTeacher() ? applyReview(articleCache.get(id)) : articleCache.get(id);
+  return isTeacher() ? drafts.applyTo(applyReview(articleCache.get(id))) : articleCache.get(id);
 }
+
+// The article as it was published, without the teacher's unsaved changes (only once it has been loaded).
+export const publishedArticle = (id) => articleCache.get(id);
 
 // ---------------------------------------------------------------- teacher review overlay
 // sessionStorage, not localStorage: pending article ids are teacher-only, so they should not
@@ -118,8 +122,14 @@ export function commitPublished(changes) {
   changes.forEach(({ article, field, after }) => {
     const review = { [field]: after };
     const cached = articleCache.get(article);
-    if (cached) articleCache.set(article, applyReview(cached, review));
     const entry = state.teacherIndex.articles.find((e) => e.id === article);
+    if (drafts.TEXT_FIELDS.includes(field)) {
+      if (cached) articleCache.set(article, { ...cached, [field]: { paragraphs: after } });
+      if (entry && field === "summary") entry.summary = after[0];
+      drafts.published(article, field, after);
+      return;
+    }
+    if (cached) articleCache.set(article, applyReview(cached, review));
     if (entry) entry[field] = after;
     const unsaved = state.review[article];
     if (unsaved && unsaved[field] === after) delete unsaved[field];

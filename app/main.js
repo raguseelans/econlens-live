@@ -21,6 +21,7 @@ const ctx = {
   isTeacher: () => store.isTeacher(),
   render: () => render(true),
   rerender: () => render(true),
+  openSection: (id) => jumpToSection(id),
   renderTeacherBar: (art) => renderTeacherBar(ctx, art),
 };
 
