@@ -5,6 +5,7 @@ import * as drafts from "./drafts.js";
 
 const SETTINGS = "econlens-publish"; // localStorage if remembered, otherwise sessionStorage
 const PENDING = "econlens-publishing"; // the publish under way, so a reload can pick it up again
+const SYNCED = "econlens-synced"; // set once drafts have been synced from this browser
 const POLL_MS = 5000;
 const POLL_LIMIT = 120; // ten minutes
 const ADDRESS = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
@@ -67,7 +68,10 @@ export function forgetSettings() {
 export function changes() {
   if (!store.isTeacher()) return [];
   const entries = new Map(store.state.teacherIndex.articles.map((e) => [e.id, e]));
-  const text = drafts.all().filter((d) => entries.has(d.article));
+  const text = drafts
+    .all()
+    .filter((d) => entries.has(d.article))
+    .map(({ article, field, before, after }) => ({ article, field, before, after }));
   const decisions = Object.entries(store.state.review).flatMap(([id, review]) => {
     const entry = entries.get(id);
     if (!entry) return [];
@@ -87,6 +91,32 @@ async function call(body) {
     signal: AbortSignal.timeout(60000),
   });
   return response.json();
+}
+
+// Exchanges drafts with the copy kept by the Google script. `quiet` leaves the progress message as it is.
+export async function sync(quiet) {
+  const say = quiet ? () => {} : show;
+  if (busy() && !quiet) return false;
+  say("Syncing your drafts", { working: true });
+  try {
+    const reply = await call({ action: "sync", drafts: drafts.state() });
+    if (!reply.ok) {
+      if (reply.error === "code") forgetSettings();
+      say(
+        reply.error === "unknown"
+          ? "Your Google script needs updating before it can keep drafts."
+          : ERRORS[reply.error] || `The script could not do that. ${reply.detail || ""}`,
+      );
+      return false;
+    }
+    drafts.merge(reply.drafts);
+    write(localStorage, SYNCED, true);
+    say("Drafts synced.");
+    return true;
+  } catch (e) {
+    say("Could not reach your Google script. Check the address and your connection.");
+    return false;
+  }
 }
 
 // The salt changes with every export, so a different one means the new site is being served.
@@ -164,6 +194,8 @@ async function follow() {
       if (reply.state === "done") {
         saved = true;
         store.commitPublished(pending.changes);
+        // so that the other devices stop offering what has now been published
+        if (read(localStorage, SYNCED)) sync(true);
         show("Published. Waiting for the site to update", { working: true });
       } else if (reply.state === "saving") show("Saving your changes", { working: true });
       else if (reply.state === "publishing") show("Saved. Rebuilding the site", { working: true });

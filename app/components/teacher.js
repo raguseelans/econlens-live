@@ -4,6 +4,7 @@ import { esc, safeUrl, fmtDate, plural } from "../util.js";
 import * as publisher from "../publish.js";
 import * as drafts from "../drafts.js";
 import { openEditor } from "./editor.js";
+import { newCopying, newFigures } from "../factcheck.js";
 
 const BUTTON_CLASS = { approved: "good", flagged: "bad" };
 
@@ -149,15 +150,13 @@ function changeLines(ctx) {
 }
 
 // Confirm before anything is sent; the first time on a device it also asks for the script address and code.
-function confirmPublish(ctx) {
-  const lines = changeLines(ctx),
-    saved = publisher.settings();
+// A dialog for something that goes to the Google script, asking for its address and the teacher's code the first time.
+function scriptDialog({ title, body, action, onOk, again }) {
+  const saved = publisher.settings();
   const dialog = document.createElement("dialog");
   dialog.className = "publish no-print";
   dialog.innerHTML =
-    '<form><h2>Publish</h2><ul class="changes">' +
-    lines.join("") +
-    "</ul>" +
+    `<form><h2>${esc(title)}</h2>${body}` +
     (saved
       ? ""
       : '<label>Web app address<input name="url" type="url" required autocomplete="off"></label>' +
@@ -166,7 +165,7 @@ function confirmPublish(ctx) {
     '<p class="err" hidden></p><div class="row">' +
     (saved ? '<button class="linkbtn inline forget" type="button">Use another code</button>' : "") +
     '<button class="btn cancel" type="button">Cancel</button>' +
-    '<button class="btn primary" type="submit">Publish now</button></div></form>';
+    `<button class="btn primary" type="submit">${esc(action)}</button></div></form>`;
   document.body.appendChild(dialog);
   dialog.addEventListener("close", () => dialog.remove());
   dialog.querySelector(".cancel").onclick = () => dialog.close();
@@ -175,7 +174,7 @@ function confirmPublish(ctx) {
     forget.onclick = () => {
       publisher.forgetSettings();
       dialog.close();
-      confirmPublish(ctx);
+      again();
     };
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
@@ -191,9 +190,56 @@ function confirmPublish(ctx) {
       publisher.saveSettings({ url, code: f.code.value.trim() }, f.remember.checked);
     }
     dialog.close();
-    publisher.publish();
+    onOk();
   };
   dialog.showModal();
+  return dialog;
+}
+
+// Checks the reworded parts against their sources before asking the teacher to confirm.
+async function confirmPublish(ctx) {
+  const figures = [],
+    copied = [];
+  for (const c of publisher.changes().filter((x) => drafts.FIELDS.includes(x.field))) {
+    await ctx.store.loadArticle(c.article);
+    const published = ctx.store.publishedArticle(c.article);
+    figures.push(...newFigures(published, c.field, c.after));
+    copied.push(...(await newCopying(published, c.field, c.before, c.after)));
+  }
+  const body =
+    `<ul class="changes">${changeLines(ctx).join("")}</ul>` +
+    copied
+      .map(
+        (run) =>
+          `<p class="err">Copied from the source: \u201c${esc(run)} \u2026\u201d. Reword it before publishing.</p>`,
+      )
+      .join("") +
+    (figures.length
+      ? `<label class="tick"><input type="checkbox" required> I have checked these figures, which were not found in the source: ${esc([...new Set(figures)].join(", "))}</label>`
+      : "");
+  const dialog = scriptDialog({
+    title: "Publish",
+    body,
+    action: "Publish now",
+    onOk: () => publisher.publish(),
+    again: () => confirmPublish(ctx),
+  });
+  if (copied.length) dialog.querySelector('[type="submit"]').disabled = true;
+}
+
+async function syncDrafts(ctx) {
+  if (await publisher.sync()) ctx.render();
+}
+
+function askToSync(ctx) {
+  if (publisher.settings()) return syncDrafts(ctx);
+  scriptDialog({
+    title: "Sync drafts",
+    body: "<p>Brings your unpublished drafts together across your devices.</p>",
+    action: "Sync",
+    onOk: () => syncDrafts(ctx),
+    again: () => askToSync(ctx),
+  });
 }
 
 function progressHtml() {
@@ -259,6 +305,7 @@ export function renderTeacherBar(ctx, art) {
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
+  html += `<button class="linkbtn inline" id="syncbtn"${publisher.busy() ? " disabled" : ""}>Sync drafts</button>`;
   html += "</div>";
   if (changes) {
     html +=
@@ -308,6 +355,7 @@ export function renderTeacherBar(ctx, art) {
   bar.querySelectorAll("[data-edit]").forEach((b) => {
     b.onclick = () => openEditor(ctx, art.id, b.dataset.edit);
   });
+  document.getElementById("syncbtn").onclick = () => askToSync(ctx);
   const pub = document.getElementById("pubbtn");
   if (pub) pub.onclick = () => confirmPublish(ctx);
   const reload = document.getElementById("pubreload");

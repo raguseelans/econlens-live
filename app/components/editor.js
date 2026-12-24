@@ -3,9 +3,8 @@
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
 import * as drafts from "../drafts.js";
+import { newCopying, newFigures } from "../factcheck.js";
 
-const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
-const numbers = (text) => (text.match(NUMBER) || []).map((n) => Number(n.replace(/,/g, "")));
 const ABOUT_SOURCE = /\b(?:the|this) (?:news )?article\b(?!\s+\d)/gi;
 const mentions = (v) => (JSON.stringify(v).match(ABOUT_SOURCE) || []).length;
 const SECTION = {
@@ -55,13 +54,6 @@ function problems(field, value, published) {
   if (mentions(value) > mentions(published))
     out.push("Write about the event itself, not about \u201cthe article\u201d.");
   return out;
-}
-
-// Figures in the new wording that appear nowhere in the article as published. The source text is not available, so
-// the teacher has to check these.
-function newNumbers(published, value) {
-  const had = new Set(numbers(JSON.stringify(published)));
-  return [...new Set(numbers(JSON.stringify(value)))].filter((n) => !had.has(n) && n > 10);
 }
 
 function input(label, value, onInput, rows) {
@@ -303,13 +295,26 @@ export function openEditor(ctx, id, which) {
         warn = document.createElement("p");
       err.className = "err";
       warn.className = "warn";
-      const check = () => {
+      let latest = 0;
+      const check = async () => {
+        const turn = ++latest;
         const found = problems(field, value, now);
-        err.textContent = found.length ? `${found.join(" ")} Publishing would be refused.` : "";
-        err.hidden = !found.length;
-        const added = newNumbers(published, value);
-        warn.textContent = `New figures to check against the source: ${added.join(", ")}`;
+        const show = () => {
+          err.textContent = found.length ? `${found.join(" ")} Publishing would be refused.` : "";
+          err.hidden = !found.length;
+        };
+        show();
+        const added = newFigures(published, field, value);
+        warn.textContent = published.source_check
+          ? `Not found in the source, so please check: ${added.join(", ")}`
+          : `No record of the source for this article. Please check new figures: ${added.join(", ")}`;
         warn.hidden = !added.length;
+        const copied = await newCopying(published, field, now, value);
+        if (turn !== latest || !copied.length) return;
+        found.push(
+          `Copied from the source: \u201c${copied[0]} \u2026\u201d. Reword it or put it in quotation marks.`,
+        );
+        show();
       };
       const changed = () => {
         const before = (drafts.get(id, field) || {}).before || now;
