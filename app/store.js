@@ -123,8 +123,8 @@ export function commitPublished(changes) {
     const review = { [field]: after };
     const cached = articleCache.get(article);
     const entry = state.teacherIndex.articles.find((e) => e.id === article);
-    if (drafts.TEXT_FIELDS.includes(field)) {
-      if (cached) articleCache.set(article, { ...cached, [field]: { paragraphs: after } });
+    if (drafts.FIELDS.includes(field)) {
+      if (cached) articleCache.set(article, drafts.withValue(cached, field, after));
       if (entry && field === "summary") entry.summary = after[0];
       drafts.published(article, field, after);
       return;

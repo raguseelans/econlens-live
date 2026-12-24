@@ -1,8 +1,9 @@
-// Unpublished rewording of an article's summary and "why it matters". Drafts stay on this device until they are
-// published or discarded, so closing the tab does not lose work. They are shown only in the teacher view.
+// Unpublished rewording of parts of an article: summary, "why it matters", the box of labelled points and the chain
+// of reasoning. Drafts stay on this device until they are published or discarded, so closing the tab does not lose
+// work. They are shown only in the teacher view. The shape of each part matches value_of in backend/edits.py.
 
 const KEY = "econlens-drafts";
-export const TEXT_FIELDS = ["summary", "why_it_matters"];
+export const FIELDS = ["summary", "why_it_matters", "points", "chain"];
 
 function read() {
   try {
@@ -12,7 +13,7 @@ function read() {
   }
 }
 
-let drafts = read(); // {article id: {field: {before: [paragraphs], after: [paragraphs]}}}
+let drafts = read(); // {article id: {field: {before, after}}}
 
 function save() {
   try {
@@ -23,8 +24,59 @@ function save() {
   }
 }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-export const paragraphsOf = (article, field) => (article[field] || {}).paragraphs || [];
+// Equal whatever order the keys are in.
+const stable = (v) =>
+  JSON.stringify(v, (key, x) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([k], [j]) => k.localeCompare(j)))
+      : x,
+  );
+export const same = (a, b) => stable(a) === stable(b);
+
+// The chain as one object per step, so that a step carries its headline, highlights and diagrams when it moves.
+function chainOf(article) {
+  const th = article.theory || {};
+  return (th.chain || []).map((text, i) => ({
+    text,
+    title: (th.chain_titles || [])[i] ?? null,
+    theory: (th.chain_theory || [])[i] || [],
+    diagrams: (th.diagrams || [])
+      .filter((d) => d.step === i + 1)
+      .map((d) => ({ scenario: d.scenario, caption: d.caption })),
+  }));
+}
+
+function withChain(article, steps) {
+  const th = { ...(article.theory || {}) };
+  th.chain = steps.map((s) => s.text);
+  if (steps.every((s) => s.title === null)) delete th.chain_titles;
+  else th.chain_titles = steps.map((s) => s.title || "");
+  if (th.chain_theory || steps.some((s) => s.theory.length))
+    th.chain_theory = steps.map((s) => s.theory);
+  th.diagrams = steps.flatMap((s, i) => s.diagrams.map((d) => ({ ...d, step: i + 1 })));
+  if (!th.diagrams.length) delete th.diagrams;
+  return { ...article, theory: th };
+}
+
+export function valueOf(article, field) {
+  if (field === "chain") return chainOf(article);
+  if (field === "points") {
+    const v = article.visuals || {};
+    return { title: v.points_title ?? null, items: v.points || [] };
+  }
+  return (article[field] || {}).paragraphs || [];
+}
+
+export function withValue(article, field, value) {
+  if (field === "chain") return withChain(article, value);
+  if (field === "points") {
+    const visuals = { ...article.visuals, points: value.items };
+    if (value.title === null) delete visuals.points_title;
+    else visuals.points_title = value.title;
+    return { ...article, visuals };
+  }
+  return { ...article, [field]: { ...article[field], paragraphs: value } };
+}
 
 // A blank line starts a new paragraph.
 export const toParagraphs = (text) =>
@@ -70,11 +122,8 @@ export function published(id, field, after) {
 
 // A copy of the article showing its drafts.
 export function applyTo(article) {
-  const mine = drafts[article.id];
-  if (!mine) return article;
-  const copy = { ...article };
-  Object.entries(mine).forEach(([field, d]) => {
-    copy[field] = { ...copy[field], paragraphs: d.after };
-  });
-  return copy;
+  return Object.entries(drafts[article.id] || {}).reduce(
+    (copy, [field, d]) => withValue(copy, field, d.after),
+    article,
+  );
 }

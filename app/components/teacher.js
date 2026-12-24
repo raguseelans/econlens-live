@@ -89,17 +89,48 @@ export function printHandout(art, cur, withAnswers) {
   window.print();
 }
 
-// Only the paragraphs that differ, old struck through and new beneath.
+// A part of an article as separate pieces of text, so that old and new can be compared piece by piece.
+function pieces(field, value) {
+  if (field === "points")
+    return [
+      ...(value.title === null ? [] : [`Heading: ${value.title}`]),
+      ...value.items.map((p) => `${p.label}: ${p.text}`),
+    ];
+  if (field !== "chain") return value;
+  return value.map((s) =>
+    [
+      s.title,
+      s.text,
+      s.theory.length ? `Highlighted: ${s.theory.map((m) => m.phrase).join(", ")}` : "",
+      ...s.diagrams.map((d) => `Diagram: ${d.caption}`),
+    ]
+      .filter(Boolean)
+      .join(" \u00b7 "),
+  );
+}
+
+// Only the pieces that differ, old struck through and new beneath; and the new order if pieces moved.
 function textLine(ctx, entry, c) {
-  const heading = { summary: "summary_heading", why_it_matters: "why_heading" }[c.field];
-  const label = ctx.cur.label(heading);
+  const heading = {
+    summary: "summary_heading",
+    why_it_matters: "why_heading",
+    points: null,
+    chain: "chain_heading",
+  }[c.field];
+  const label = heading ? ctx.cur.label(heading) : c.after.title || "Points";
+  const before = pieces(c.field, c.before),
+    after = pieces(c.field, c.after);
   const only = (from, other, tag) =>
     from
       .filter((p) => !other.includes(p))
       .map((p) => `<${tag}>${esc(p)}</${tag}>`)
       .join("");
-  const moved = only(c.before, c.after, "del") + only(c.after, c.before, "ins");
-  return `<li><b>${esc(entry.headline)}</b><br>${esc(label)}:${moved || " paragraphs reordered"}</li>`;
+  const kept = (from, other) => from.filter((p) => other.includes(p)).join("\n");
+  const moved =
+    kept(before, after) === kept(after, before)
+      ? ""
+      : `New order:<ol>${after.map((p) => `<li>${esc(p)}</li>`).join("")}</ol>`;
+  return `<li><b>${esc(entry.headline)}</b><br>${esc(label)}:${only(before, after, "del")}${only(after, before, "ins")}${moved}</li>`;
 }
 
 // What is about to change, in words: headline, then old and new.
@@ -111,7 +142,7 @@ function changeLines(ctx) {
       : cur.topicTitle(value) || value;
   return publisher.changes().map((c) => {
     const entry = store.state.teacherIndex.articles.find((e) => e.id === c.article);
-    if (drafts.TEXT_FIELDS.includes(c.field)) return textLine(ctx, entry, c);
+    if (drafts.FIELDS.includes(c.field)) return textLine(ctx, entry, c);
     const what = c.field === "status" ? "Status" : "Main topic";
     return `<li><b>${esc(entry.headline)}</b><br>${what}: ${esc(name(c.field, c.before))} \u2192 ${esc(name(c.field, c.after))}</li>`;
   });
@@ -222,7 +253,9 @@ export function renderTeacherBar(ctx, art) {
         "</select></label>";
     }
     html +=
-      (art.summary ? '<button class="btn" id="editbtn">Edit summary</button>' : "") +
+      (art.summary ? '<button class="btn" data-edit="summary">Edit summary</button>' : "") +
+      (art.visuals ? '<button class="btn" data-edit="points">Edit viewpoints</button>' : "") +
+      (art.theory ? '<button class="btn" data-edit="chain">Edit chain</button>' : "") +
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
@@ -231,7 +264,7 @@ export function renderTeacherBar(ctx, art) {
     html +=
       `<p class="note">${plural(changes, "change")} not yet published. ` +
       `<button class="btn primary" id="pubbtn"${publisher.busy() ? " disabled" : ""}>Publish</button> ` +
-      (art && drafts.TEXT_FIELDS.some((f) => drafts.get(art.id, f))
+      (art && drafts.FIELDS.some((f) => drafts.get(art.id, f))
         ? "This page shows your draft. "
         : "") +
       (store.reviewCount()
@@ -272,8 +305,9 @@ export function renderTeacherBar(ctx, art) {
     ha = document.getElementById("hand-a");
   if (hq) hq.onclick = () => printHandout(art, cur, false);
   if (ha) ha.onclick = () => printHandout(art, cur, true);
-  const edit = document.getElementById("editbtn");
-  if (edit) edit.onclick = () => openEditor(ctx, art.id);
+  bar.querySelectorAll("[data-edit]").forEach((b) => {
+    b.onclick = () => openEditor(ctx, art.id, b.dataset.edit);
+  });
   const pub = document.getElementById("pubbtn");
   if (pub) pub.onclick = () => confirmPublish(ctx);
   const reload = document.getElementById("pubreload");

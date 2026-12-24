@@ -1325,7 +1325,43 @@ dialog.publish .row {
 dialog.editor label {
   display: block;
   font-weight: 600;
-  margin-top: 0.8rem;
+  font-size: 0.9rem;
+  margin-top: 0.6rem;
+}
+dialog.editor input,
+dialog.editor select {
+  font: inherit;
+  font-size: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.3rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+dialog.editor fieldset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0.8rem 0;
+  padding: 0.4rem 0.75rem 0.75rem;
+  min-width: 0;
+}
+dialog.editor legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+dialog.editor .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+dialog.editor .mark {
+  border-left: 3px solid var(--line);
+  padding-left: 0.6rem;
+  margin: 0.5rem 0;
 }
 dialog.editor textarea {
   font: inherit;
