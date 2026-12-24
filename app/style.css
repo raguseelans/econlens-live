@@ -1275,6 +1275,48 @@ dialog .row {
   gap: 0.5rem;
   justify-content: flex-end;
 }
+dialog.publish h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.6rem;
+}
+dialog.publish .changes {
+  margin: 0 0 1rem;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+dialog.publish label {
+  display: block;
+  font-size: 0.9rem;
+}
+dialog.publish .tick {
+  margin-bottom: 0.8rem;
+}
+dialog.publish .tick input {
+  width: auto;
+  margin: 0 0.4rem 0 0;
+}
+dialog.publish .row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.spin {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 
 @media (max-width: 860px) {
   .layout {

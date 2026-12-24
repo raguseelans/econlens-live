@@ -100,11 +100,7 @@ export function setFilter(key, value) {
 
 export function setReview(id, patch) {
   state.review = { ...state.review, [id]: { ...state.review[id], ...patch } };
-  try {
-    sessionStorage.setItem(REVIEW_KEY, JSON.stringify(state.review));
-  } catch (e) {
-    /* kept in memory only */
-  }
+  saveReview();
 }
 
 export function clearReview() {
@@ -116,10 +112,33 @@ export function clearReview() {
   }
 }
 
+// Changes that have been saved to the database: show them as they now are and stop listing them as unsaved.
+export function commitPublished(changes) {
+  if (!isTeacher()) return;
+  changes.forEach(({ article, field, after }) => {
+    const review = { [field]: after };
+    const cached = articleCache.get(article);
+    if (cached) articleCache.set(article, applyReview(cached, review));
+    const entry = state.teacherIndex.articles.find((e) => e.id === article);
+    if (entry) entry[field] = after;
+    const unsaved = state.review[article];
+    if (unsaved && unsaved[field] === after) delete unsaved[field];
+    if (unsaved && !Object.keys(unsaved).length) delete state.review[article];
+  });
+  saveReview();
+}
+
+function saveReview() {
+  try {
+    sessionStorage.setItem(REVIEW_KEY, JSON.stringify(state.review));
+  } catch (e) {
+    /* kept in memory only */
+  }
+}
+
 export const reviewCount = () => Object.keys(state.review).length;
 
-export function applyReview(article) {
-  const r = state.review[article.id];
+export function applyReview(article, r = state.review[article.id]) {
   if (!r) return article;
   const copy = JSON.parse(JSON.stringify(article));
   if (r.status) copy.state = { ...(copy.state || {}), status: r.status };

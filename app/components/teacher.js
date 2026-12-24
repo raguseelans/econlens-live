@@ -1,6 +1,7 @@
 // Teacher tools: status buttons, mapping editor, copy for lesson, print, and the review file.
-// Changes are kept in this browser and downloaded as a file that the local review tool applies to the database.
+// Changes are kept in this browser until they are published (see publish.js), or downloaded as a review file.
 import { esc, safeUrl, fmtDate, plural } from "../util.js";
+import * as publisher from "../publish.js";
 
 const BUTTON_CLASS = { approved: "good", flagged: "bad" };
 
@@ -86,6 +87,84 @@ export function printHandout(art, cur, withAnswers) {
   window.print();
 }
 
+// What is about to change, in words: headline, then old and new.
+function changeLines(ctx) {
+  const { store, cur } = ctx;
+  const name = (field, value) =>
+    field === "status"
+      ? (cur.config.statuses.find((s) => s.key === value) || {}).label || value
+      : cur.topicTitle(value) || value;
+  return publisher.changes().map((c) => {
+    const entry = store.state.teacherIndex.articles.find((e) => e.id === c.article);
+    const what = c.field === "status" ? "Status" : "Main topic";
+    return `<li><b>${esc(entry.headline)}</b><br>${what}: ${esc(name(c.field, c.before))} \u2192 ${esc(name(c.field, c.after))}</li>`;
+  });
+}
+
+// Confirm before anything is sent; the first time on a device it also asks for the script address and code.
+function confirmPublish(ctx) {
+  const lines = changeLines(ctx),
+    saved = publisher.settings();
+  const dialog = document.createElement("dialog");
+  dialog.className = "publish no-print";
+  dialog.innerHTML =
+    '<form><h2>Publish</h2><ul class="changes">' +
+    lines.join("") +
+    "</ul>" +
+    (saved
+      ? ""
+      : '<label>Web app address<input name="url" type="url" required autocomplete="off"></label>' +
+        '<label>Your publishing code<input name="code" type="password" required autocomplete="off"></label>' +
+        '<label class="tick"><input name="remember" type="checkbox"> Remember on this device</label>') +
+    '<p class="err" hidden></p><div class="row">' +
+    (saved ? '<button class="linkbtn inline forget" type="button">Use another code</button>' : "") +
+    '<button class="btn cancel" type="button">Cancel</button>' +
+    '<button class="btn primary" type="submit">Publish now</button></div></form>';
+  document.body.appendChild(dialog);
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.querySelector(".cancel").onclick = () => dialog.close();
+  const forget = dialog.querySelector(".forget");
+  if (forget)
+    forget.onclick = () => {
+      publisher.forgetSettings();
+      dialog.close();
+      confirmPublish(ctx);
+    };
+  dialog.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    if (!saved) {
+      const f = e.target.elements;
+      const url = f.url.value.trim();
+      if (!publisher.validAddress(url)) {
+        const err = dialog.querySelector(".err");
+        err.textContent = "The address starts https://script.google.com/ and ends /exec.";
+        err.hidden = false;
+        return;
+      }
+      publisher.saveSettings({ url, code: f.code.value.trim() }, f.remember.checked);
+    }
+    dialog.close();
+    publisher.publish();
+  };
+  dialog.showModal();
+}
+
+function progressHtml() {
+  const p = publisher.current();
+  if (!p) return "";
+  const reasons = (p.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("");
+  return (
+    `<div class="pubstate" role="status"><p class="note">${p.working ? '<span class="spin" aria-hidden="true"></span>' : ""}${esc(p.text)}` +
+    (p.link && safeUrl(p.link)
+      ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">See the job</a>`
+      : "") +
+    (p.reload ? ' <button class="linkbtn inline" id="pubreload">Reload</button>' : "") +
+    "</p>" +
+    (reasons ? `<ul class="note">${reasons}</ul>` : "") +
+    "</div>"
+  );
+}
+
 export function renderTeacherBar(ctx, art) {
   const bar = document.getElementById("teacherbar"),
     { store, cur } = ctx;
@@ -94,7 +173,9 @@ export function renderTeacherBar(ctx, art) {
     bar.innerHTML = "";
     return;
   }
-  const changes = store.reviewCount();
+  publisher.onChange(() => renderTeacherBar(ctx, art));
+  publisher.resume();
+  const changes = publisher.changes().length;
   let html = '<div class="in no-print"><div class="row"><b>Teacher view</b>';
   if (art) {
     html += cur.config.statuses
@@ -131,10 +212,12 @@ export function renderTeacherBar(ctx, art) {
   html += "</div>";
   if (changes) {
     html +=
-      `<p class="note">${plural(changes, "change")} saved in this browser only. ` +
-      '<button class="linkbtn inline" id="dlreview">Download review file</button> or <button class="linkbtn inline" id="copyreview">copy it</button> and give it to the review tool, or ' +
+      `<p class="note">${plural(changes, "change")} not yet published. ` +
+      `<button class="btn primary" id="pubbtn"${publisher.busy() ? " disabled" : ""}>Publish</button> ` +
+      '<button class="linkbtn inline" id="dlreview">Download review file</button>, <button class="linkbtn inline" id="copyreview">copy it</button> or ' +
       '<button class="linkbtn inline" id="clearreview">clear local changes</button>.</p>';
   }
+  html += progressHtml();
   bar.innerHTML = html + "</div>";
   bar.hidden = false;
 
@@ -167,6 +250,10 @@ export function renderTeacherBar(ctx, art) {
     ha = document.getElementById("hand-a");
   if (hq) hq.onclick = () => printHandout(art, cur, false);
   if (ha) ha.onclick = () => printHandout(art, cur, true);
+  const pub = document.getElementById("pubbtn");
+  if (pub) pub.onclick = () => confirmPublish(ctx);
+  const reload = document.getElementById("pubreload");
+  if (reload) reload.onclick = () => location.reload();
   const cr = document.getElementById("copyreview");
   if (cr)
     cr.onclick = () =>
