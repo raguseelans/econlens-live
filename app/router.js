@@ -8,6 +8,9 @@ export function currentRoute() {
     return { name: "article", id: decodeURIComponent(art[1]), ...(art[2] ? { sec: art[2] } : {}) };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
   if (/^#\/digest\/?$/.test(location.hash)) return { name: "digest" };
+  // "#/records" lists the article records (teachers only); "#/records/<id>" is one article's.
+  const rec = /^#\/records(?:\/([^/]*))?$/.exec(location.hash);
+  if (rec) return { name: "records", ...(rec[1] ? { id: decodeURIComponent(rec[1]) } : {}) };
   return { name: "home" };
 }
 
@@ -21,6 +24,10 @@ export function topicsHref() {
 
 export function digestHref() {
   return "#/digest";
+}
+
+export function recordsHref(id) {
+  return "#/records" + (id ? "/" + encodeURIComponent(id) : "");
 }
 
 export function homeHref() {

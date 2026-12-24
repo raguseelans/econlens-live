@@ -3728,6 +3728,18 @@ html[data-mode="dark"] {
     body[data-page="home"]:not(.stuck) .topbar a.brand {
       visibility: visible;
     }
+    .topbar a.brand {
+      min-width: 0;
+      padding-inline: 0.7rem;
+    }
+    /* the teacher logout sits on the first row, on two short lines */
+    .topbar .acct #logout {
+      max-width: 6.5rem;
+      padding-inline: 0.6rem;
+      font-size: 0.78rem;
+      line-height: 1.2;
+      white-space: normal;
+    }
     .topbar .sitenav {
       order: 3;
       flex: 0 0 100%;
@@ -3755,5 +3767,149 @@ html[data-mode="dark"] {
     .related .more {
       transition: none;
     }
+  }
+}
+
+/* ---------- article records (teachers): the home page's ruled cards, headings and colours ---------- */
+.dash.records {
+  max-width: 54rem;
+  padding-bottom: 4rem;
+}
+.records h1,
+.records h2,
+.records h3 {
+  font-family: var(--np-head);
+}
+.records h2 {
+  margin: 2.4rem 0 1rem;
+  font-size: 1.8rem;
+}
+.records .ptopic {
+  margin: 0.25rem 0;
+  font-size: 0.82rem;
+}
+.records .rec-warn {
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  padding: 0.6rem 0.8rem;
+}
+.rec-entry {
+  display: block;
+  margin: 0 0 1rem;
+  padding: 0.9rem 0 1rem;
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.rec-entry b {
+  display: block;
+  margin-top: 0.3rem;
+  font: 700 1.25rem/1.2 var(--np-head);
+}
+.rec-entry:hover b,
+.rec-entry:focus-visible b {
+  color: var(--accent);
+}
+.rec-entry small {
+  color: var(--muted);
+  font: 500 0.82rem var(--np-ui);
+}
+.rec-history,
+.rec-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rec-history li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.2rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-history time {
+  color: var(--rust);
+  font: 700 0.95rem var(--np-head);
+}
+.rec-history small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.rec-step {
+  --lane: var(--accent);
+  margin: 0 0 1.2rem;
+  padding: 0.8rem 0 0.4rem;
+  border-top: 3px solid var(--lane);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.rec-you {
+  --lane: var(--rust);
+}
+.rec-claude {
+  --lane: var(--globe2);
+}
+.rec-code {
+  --lane: var(--good);
+}
+.rec-step h3 {
+  font-size: 1.2rem;
+}
+.rec-num {
+  margin-right: 0.7rem;
+  color: var(--lane);
+}
+.rec-tags {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.3rem 0;
+  font: 600 0.75rem var(--np-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rec-lane {
+  color: var(--lane);
+}
+.rec-lost {
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  padding: 0 0.4rem;
+}
+.rec-step dl {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0.5rem 0;
+}
+.rec-step dt {
+  color: var(--muted);
+  font-family: var(--np-ui);
+  font-size: 0.85rem;
+}
+.rec-step dd {
+  margin: 0;
+}
+.rec-change {
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.8rem;
+  background: var(--surface);
+}
+.rec-change p {
+  margin: 0.3rem 0;
+}
+.rec-change del {
+  background: var(--bad-soft);
+}
+.rec-change ins {
+  background: var(--good-soft);
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .rec-history li,
+  .rec-step dl {
+    grid-template-columns: 1fr;
   }
 }

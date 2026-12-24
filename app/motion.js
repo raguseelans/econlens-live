@@ -122,7 +122,7 @@ export function zoomIn(el) {
 
 // The stories rise into view; on the timeline a dot travels down a curved line as you scroll.
 export async function animateHome(cards, timeline) {
-  if (!(await libraries()) || !timeline.isConnected) return;
+  if (!(await libraries()) || (timeline && !timeline.isConnected)) return;
   effects?.revert();
   const { gsap } = window;
   effects = gsap.context(() => {
@@ -135,8 +135,8 @@ export async function animateHome(cards, timeline) {
         scrollTrigger: { trigger: card, start: "top 92%" },
       }),
     );
-    const path = timeline.querySelector("path");
-    const dot = timeline.querySelector(".tl-dot");
+    const path = timeline?.querySelector("path");
+    const dot = timeline?.querySelector(".tl-dot");
     if (!path || !dot) return;
     const height = timeline.offsetHeight;
     const parts = Math.max(1, Math.ceil(height / 300));

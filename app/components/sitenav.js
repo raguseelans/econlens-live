@@ -1,6 +1,6 @@
 // The masthead, the menu bar across the top and the search panel. They sit above every page.
 import { esc } from "../util.js";
-import { currentRoute, digestHref, homeHref, topicsHref } from "../router.js";
+import { currentRoute, digestHref, homeHref, recordsHref, topicsHref } from "../router.js";
 import { drawGlobe, scrollToEl } from "../motion.js";
 
 const NONE = { q: "", theme: "", source: "", status: "", topic: "" };
@@ -44,6 +44,10 @@ export function renderSiteNav(ctx) {
     ),
     `<a href="${digestHref()}"${route === "digest" ? ' aria-current="page"' : ""}>${esc(cur.label("weekly_digest"))}</a>`,
   ];
+  if (store.isTeacher())
+    items.push(
+      `<a href="${recordsHref()}"${route === "records" ? ' aria-current="page"' : ""}>${esc(cur.label("nav_records"))}</a>`,
+    );
   const nav = document.getElementById("sitenav");
   nav.setAttribute("aria-label", cur.label("nav_sections"));
   nav.innerHTML = items.join("");

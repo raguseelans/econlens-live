@@ -10,6 +10,7 @@ import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
 import { renderTopics } from "./components/topics.js";
 import { renderDigest } from "./components/digest.js";
+import { renderRecords } from "./components/records.js";
 import { initSearch, renderMast, renderSiteNav, drawMast } from "./components/sitenav.js";
 import { initMotion, leavePage } from "./motion.js";
 
@@ -43,6 +44,7 @@ async function render(force) {
     shown = route.id;
   } else if (route.name === "topics") renderTopics(ctx);
   else if (route.name === "digest") renderDigest(ctx);
+  else if (route.name === "records") await renderRecords(ctx, route.id);
   else renderHome(ctx);
   if (route.sec) jumpToSection(route.sec);
   else focusHeading();

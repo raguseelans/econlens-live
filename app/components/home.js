@@ -121,8 +121,10 @@ function renderCards(ctx) {
     : '<p class="empty" style="grid-column:1/-1">No articles match. Try clearing the search or filters.</p>';
   const history = document.getElementById("history");
   const timeline = document.getElementById("timeline");
-  history.hidden = !list.length;
-  timeline.innerHTML = timelineHtml(list, cur);
+  if (timeline) {
+    history.hidden = !list.length;
+    timeline.innerHTML = timelineHtml(list, cur);
+  }
   animateHome([...document.querySelectorAll("#cards .pick")], timeline);
 }
 
@@ -157,8 +159,11 @@ export function renderHome(ctx) {
     '<div class="filterline no-print" id="filterline" hidden><p class="count" id="count"></p>' +
     `<button type="button" class="linkbtn" id="fclear">${esc(cur.label("clear_filters"))}</button></div>` +
     '<div class="picker" id="cards"></div>' +
-    `<section class="history no-print" id="history" aria-labelledby="history-h"><h2 id="history-h">${esc(cur.label("timeline_heading"))}</h2>` +
-    '<div class="timeline" id="timeline"></div></section></div>';
+    // Teachers have the article records instead of the timeline.
+    (store.isTeacher()
+      ? "</div>"
+      : `<section class="history no-print" id="history" aria-labelledby="history-h"><h2 id="history-h">${esc(cur.label("timeline_heading"))}</h2>` +
+        '<div class="timeline" id="timeline"></div></section></div>');
   tapToReveal(document.getElementById("cards"));
   const status = document.getElementById("fst");
   if (status)

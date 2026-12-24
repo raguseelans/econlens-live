@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Connection test</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 34rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+      }
+      input,
+      button {
+        font: inherit;
+        padding: 0.6rem;
+        box-sizing: border-box;
+      }
+      input {
+        width: 100%;
+        margin-bottom: 0.75rem;
+      }
+      li {
+        margin-top: 0.5rem;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Connection test</h1>
+    <p>
+      Checks that this site can talk to your Google script. Nothing is saved and no article is
+      touched.
+    </p>
+    <form id="form">
+      <label for="url">Web app address (ends in /exec)</label>
+      <input id="url" type="url" required autocomplete="off" />
+      <button type="submit" id="run">Run test</button>
+    </form>
+    <ul id="results" aria-live="polite"></ul>
+    <script>
+      const results = document.getElementById("results");
+      const say = (text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        results.append(li);
+      };
+
+      async function check(name, url, options, good) {
+        try {
+          const response = await fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
+          const body = await response.json();
+          if (!good(body)) throw new Error("unexpected reply");
+          say(`PASS: ${name}`);
+          return true;
+        } catch (error) {
+          say(`FAIL: ${name} (${error.message})`);
+          return false;
+        }
+      }
+
+      document.getElementById("form").onsubmit = async (event) => {
+        event.preventDefault();
+        results.textContent = "";
+        const url = document.getElementById("url").value.trim();
+        if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) {
+          say(
+            "That is not a web app address. It starts https://script.google.com/ and ends /exec.",
+          );
+          return;
+        }
+        const button = document.getElementById("run");
+        button.disabled = true;
+        const message = `test ${Math.random().toString(36).slice(2)}`;
+        const read = await check("read from the script", url, {}, (b) => b.kind === "hello");
+        // A plain-text body keeps this a "simple" request: Apps Script cannot answer a preflight.
+        const sent = await check(
+          "send to the script and read the reply",
+          url,
+          { method: "POST", body: JSON.stringify({ message }) },
+          (b) => b.message === message,
+        );
+        say(
+          read && sent ? "Both passed. The plan works." : "Not working yet. Send me these lines.",
+        );
+        button.disabled = false;
+      };
+    </script>
+  </body>
+</html>

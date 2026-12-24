@@ -16,7 +16,7 @@ import {
   T,
   words,
 } from "./common.js";
-import { ATC, MC, atcCurve, mcCurve, rect } from "./firm.js";
+import { ATC, MC, Q_MIN_ATC, atcCurve, mcCurve, rect } from "./firm.js";
 import { line, meet, sample, shift, vertical, xAt, yAt } from "./geometry.js";
 
 // ---------------------------------------------------------------- a labour shortage when labour supply is inelastic
@@ -284,19 +284,21 @@ function demandAndCostsUp(L) {
 
 // ---------------------------------------------------------------- a contestable market: the threat of entry forces limit pricing
 function contestable(L) {
-  const ar = (q) => 95 - 0.9 * q;
+  // Demand is steep enough that AR meets ATC while average cost is still falling, so the price
+  // stays above marginal cost: closer to the allocatively efficient output, but not past it.
+  const ar = (q) => 95 - 1.1 * q;
   let lo = 0,
     hi = 100;
   for (let i = 0; i < 80; i++) {
     const m = (lo + hi) / 2;
-    if (MC(m) < 95 - 1.8 * m) lo = m;
+    if (MC(m) < 95 - 2.2 * m) lo = m;
     else hi = m;
   }
   const q1 = (lo + hi) / 2,
     p1 = ar(q1),
     c1 = ATC(q1);
-  lo = 45;
-  hi = 95;
+  lo = q1;
+  hi = Q_MIN_ATC;
   for (let i = 0; i < 80; i++) {
     const m = (lo + hi) / 2;
     if (ar(m) > ATC(m)) lo = m;
@@ -311,8 +313,8 @@ function contestable(L) {
     {
       ...firmAxes(L),
       curves: [
-        { id: "AR", line: line(95, -0.9), label: sym("AR"), stage: 0 },
-        { id: "MR", line: line(95, -1.8), label: sym("MR"), stage: 0 },
+        { id: "AR", line: line(95, -1.1), label: sym("AR"), stage: 0 },
+        { id: "MR", line: line(95, -2.2), label: sym("MR"), stage: 0 },
         { id: "MC", line: mcCurve(), label: sym("MC"), stage: 0 },
         { id: "ATC", line: atcCurve(), label: sym("ATC"), stage: 0 },
       ],
@@ -339,6 +341,11 @@ function contestable(L) {
         {
           what: "it moves down its own demand curve: price falls and output rises",
           a: p2 < p1 && q2 > q1 ? 1 : 0,
+          b: 1,
+        },
+        {
+          what: "the limit price is still above marginal cost, so output is short of AR = MC",
+          a: p2 > MC(q2) ? 1 : 0,
           b: 1,
         },
       ],
