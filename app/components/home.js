@@ -50,30 +50,6 @@ export function cardHtml(e, cur, teacher, lead) {
   );
 }
 
-const month = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
-
-function timelineHtml(list, cur) {
-  let last = null;
-  const items = list
-    .map((e) => {
-      const theme = e.relevant ? cur.themeOf(e.primary) : null;
-      const head =
-        month(e.published) === last
-          ? ""
-          : `<h3 class="tl-month">${esc((last = month(e.published)))}</h3>`;
-      return (
-        head +
-        `<a class="tl-entry" href="${articleHref(e.id)}"${theme ? ` data-colour="${esc(theme.colour_key)}"` : ""}>` +
-        `<b>${esc(e.headline)}</b>` +
-        (theme ? `<span class="ptopic">${esc(cur.topicTitle(e.primary))}</span>` : "") +
-        `<small>${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</small></a>`
-      );
-    })
-    .join("");
-  return `<svg class="tl-path" aria-hidden="true"><path fill="none"/></svg><span class="tl-dot" aria-hidden="true" hidden></span>${items}`;
-}
-
 // On a touch screen there is no hover: the first tap on a card shows its details, the second opens it.
 function tapToReveal(box) {
   let touch = false;
@@ -119,13 +95,7 @@ function renderCards(ctx) {
         .map((e, i) => cardHtml(e, cur, ctx.isTeacher(), i === 0 && list.length > 2 && !active))
         .join("")
     : '<p class="empty" style="grid-column:1/-1">No articles match. Try clearing the search or filters.</p>';
-  const history = document.getElementById("history");
-  const timeline = document.getElementById("timeline");
-  if (timeline) {
-    history.hidden = !list.length;
-    timeline.innerHTML = timelineHtml(list, cur);
-  }
-  animateHome([...document.querySelectorAll("#cards .pick")], timeline);
+  animateHome([...document.querySelectorAll("#cards .pick")]);
 }
 
 const options = (pairs, current, all) =>
@@ -158,12 +128,7 @@ export function renderHome(ctx) {
       : "") +
     '<div class="filterline no-print" id="filterline" hidden><p class="count" id="count"></p>' +
     `<button type="button" class="linkbtn" id="fclear">${esc(cur.label("clear_filters"))}</button></div>` +
-    '<div class="picker" id="cards"></div>' +
-    // Teachers have the article records instead of the timeline.
-    (store.isTeacher()
-      ? "</div>"
-      : `<section class="history no-print" id="history" aria-labelledby="history-h"><h2 id="history-h">${esc(cur.label("timeline_heading"))}</h2>` +
-        '<div class="timeline" id="timeline"></div></section></div>');
+    '<div class="picker" id="cards"></div></div>';
   tapToReveal(document.getElementById("cards"));
   const status = document.getElementById("fst");
   if (status)

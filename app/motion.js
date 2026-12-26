@@ -1,11 +1,10 @@
-// Movement: the turning globe, smooth scrolling, stories rising into view and the timeline's travelling dot.
+// Movement: the turning globe, smooth scrolling, and stories rising into view.
 // The libraries are fetched after the page is drawn, and not at all for someone who has asked for less motion, so
 // every page works without them.
 
 const LIBS = [
   "gsap.min.js",
   "ScrollTrigger.min.js",
-  "MotionPathPlugin.min.js",
   "lenis.min.js",
   "three.min.js",
   "vanta.globe.min.js",
@@ -33,7 +32,7 @@ function libraries() {
   if (still()) return Promise.resolve(false);
   ready ||= Promise.all(LIBS.map(script))
     .then(() => {
-      window.gsap.registerPlugin(window.ScrollTrigger, window.MotionPathPlugin);
+      window.gsap.registerPlugin(window.ScrollTrigger);
       lenis = new window.Lenis({ autoRaf: true, allowNestedScroll: true });
       lenis.on("scroll", window.ScrollTrigger.update);
       return true;
@@ -120,9 +119,9 @@ export function zoomIn(el) {
     });
 }
 
-// The stories rise into view; on the timeline a dot travels down a curved line as you scroll.
-export async function animateHome(cards, timeline) {
-  if (!(await libraries()) || (timeline && !timeline.isConnected)) return;
+// The stories rise into view.
+export async function animateHome(cards) {
+  if (!(await libraries()) || !cards[0]?.isConnected) return;
   effects?.revert();
   const { gsap } = window;
   effects = gsap.context(() => {
@@ -135,27 +134,6 @@ export async function animateHome(cards, timeline) {
         scrollTrigger: { trigger: card, start: "top 92%" },
       }),
     );
-    const path = timeline?.querySelector("path");
-    const dot = timeline?.querySelector(".tl-dot");
-    if (!path || !dot) return;
-    const height = timeline.offsetHeight;
-    const parts = Math.max(1, Math.ceil(height / 300));
-    const step = height / parts;
-    let d = "M24 0";
-    for (let i = 0; i < parts; i++)
-      d += ` C54 ${(i + 0.25) * step} -6 ${(i + 0.75) * step} 24 ${(i + 1) * step}`;
-    path.setAttribute("d", d);
-    dot.hidden = false;
-    gsap.to(dot, {
-      ease: "none",
-      motionPath: { path, align: path, alignOrigin: [0.5, 0.5] },
-      scrollTrigger: {
-        trigger: timeline,
-        start: "top center",
-        end: "bottom center",
-        scrub: true,
-      },
-    });
   });
   window.ScrollTrigger.refresh();
 }

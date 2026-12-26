@@ -26,8 +26,8 @@ export function heroHtml(art, ctx) {
     banner +=
       '<p class="banner warn">There is no link to the original article. Students need one before this is published.</p>';
 
-  // The opening panel holds the headline, over the globe. The topic chips and why the article was chosen open the
-  // first section instead (see aboutHtml).
+  // The opening panel holds the headline, over the globe. The topic chips open the first section instead
+  // (see aboutHtml).
   return (
     '<header class="hero"><div class="vbg no-print"></div><div class="hero-in">' +
     (theme
@@ -70,8 +70,7 @@ export function aboutHtml(art, ctx) {
   }
   if (teacher && status)
     chips += `<span class="status ${esc(status)}" style="margin-left:0">${esc(cur.status(status).label)}</span>`;
-  const why = has(m.justification) ? `<p class="why">${esc(m.justification)}</p>` : "";
-  return `<div class="about"><div class="chips">${chips}</div><ul class="ptlist" hidden></ul>${why}</div>`;
+  return `<div class="about"><div class="chips">${chips}</div><ul class="ptlist" hidden></ul></div>`;
 }
 
 // Chips with points: press one to list that topic's points under the chips; press it again to close.
