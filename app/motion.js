@@ -97,28 +97,6 @@ export function scrollToEl(el) {
   else window.scrollTo(0, y);
 }
 
-// After the page itself has jumped somewhere: hold still for a moment, so that the rest of one swipe or wheel turn
-// does not carry on through the next part.
-export function holdScroll(ms) {
-  if (!lenis) return;
-  lenis.resize();
-  lenis.scrollTo(window.scrollY, { immediate: true, force: true });
-  lenis.stop();
-  setTimeout(() => lenis.start(), ms);
-}
-
-export function zoomIn(el) {
-  if (!still() && window.gsap)
-    window.gsap.from(el, {
-      scale: 0.92,
-      opacity: 0,
-      transformOrigin: "50% 0",
-      duration: 0.45,
-      ease: "power3.out",
-      clearProps: "all",
-    });
-}
-
 // The stories rise into view.
 export async function animateHome(cards) {
   if (!(await libraries()) || !cards[0]?.isConnected) return;

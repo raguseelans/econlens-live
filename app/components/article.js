@@ -31,9 +31,9 @@ const TEASERS = {
   related: (body, ctx) => someOf(body, "ul.related a", ctx),
 };
 
-// Every section is a heading you tap to open, like an accordion: all start closed, and opening
-// one closes the others, so the page is a few screens shorter instead of one long scroll. The text is all still there
-// (and prints open). A link to a section, or a pill in the contents bar, opens it.
+// Every section is a heading you tap to open and tap again to close: all start closed, and nothing opens, closes or
+// moves unless you ask it to. The text is all still there (and prints open). A link to a section, or a pill in the
+// contents bar, opens it.
 function foldSections(app, art, ctx, parts) {
   const folds = [];
   parts.forEach(({ b }) => {
@@ -66,21 +66,46 @@ function foldSections(app, art, ctx, parts) {
       sec.classList.toggle("opened", open);
     };
     btn.onclick = () => {
-      if (body.hidden) {
-        // opening one closes the others; the ones above shrink, so bring this one to the top
-        folds.forEach((o) => o !== f && o.set(false));
-        f.set(true);
-        sec.scrollIntoView();
-      } else f.set(false);
+      f.set(body.hidden);
       app.dispatchEvent(new Event("foldchange"));
     };
     sec.classList.add("folded");
     folds.push(f);
     f.set(false);
   });
+  folds.forEach((f, i) => addFoot(f, folds[i + 1], ctx));
 }
 
-// The contents list marks the section that is open. reader.js fills each entry as its section is read.
+// The end of an open section: close it from here, or go on to the next one.
+function addFoot(f, next, ctx) {
+  const foot = document.createElement("div");
+  foot.className = "secfoot no-print";
+  const button = (text, act) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.onclick = act;
+    foot.append(b);
+  };
+  button(ctx.cur.label("section_close"), () => {
+    f.btn.click();
+    // the heading may be far above by now: bring it back so you keep your place
+    if (f.sec.getBoundingClientRect().top < 0) f.sec.scrollIntoView();
+    f.btn.focus({ preventScroll: true });
+  });
+  if (next)
+    button(
+      ctx.cur.label("section_next", { title: next.btn.querySelector(".ft").textContent }),
+      () => {
+        if (next.body.hidden) next.btn.click();
+        next.sec.scrollIntoView();
+        next.btn.focus({ preventScroll: true });
+      },
+    );
+  f.body.append(foot);
+}
+
+// The contents list marks the open section you are in. reader.js fills each entry as its section is read.
 function watchSections(app) {
   if (stopSpy) stopSpy();
   const links = [...app.querySelectorAll("nav.toc a[data-scroll]")];
@@ -89,8 +114,14 @@ function watchSections(app) {
   let frame = 0;
   const update = () => {
     frame = 0;
-    // the section that is open is the one you are in
-    const cur = secs.findIndex((el) => el && el.classList.contains("opened"));
+    // of the open sections, the last whose heading has reached the top of the screen
+    const open = secs
+      .map((el, i) => (el && el.classList.contains("opened") ? i : -1))
+      .filter((i) => i >= 0);
+    const cur = open.reduce(
+      (at, i) => (secs[i].getBoundingClientRect().top <= 180 ? i : at),
+      open.length ? open[0] : -1,
+    );
     links.forEach((l, i) => {
       const on = i === cur;
       l.classList.toggle("active", on);

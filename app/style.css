@@ -3639,18 +3639,24 @@ html[data-mode="dark"] {
     font: 400 0.85rem/1.35 var(--np-body);
     color: var(--muted);
   }
-  main:has(section.opened) section.folded:not(.opened) .foldbtn {
-    opacity: 0.45;
-  }
-  main:has(section.opened) section.folded:not(.opened) .foldbtn:hover {
-    opacity: 1;
-  }
-  /* taller than the screen, so even a short section is scrolled through before the next one opens */
-  body[data-page="article"] main section.folded.opened {
-    min-height: calc(100svh + 6rem);
-  }
   section.folded.opened > .foldbody {
-    padding: 0 0 30svh 3.2rem;
+    padding: 0 0 1.6rem 3.2rem;
+  }
+  .secfoot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+  }
+  .secfoot button {
+    min-height: 2.75rem;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    padding: 0.5rem 1.2rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.9rem var(--np-ui);
   }
   .about {
     margin-bottom: 1.2rem;
