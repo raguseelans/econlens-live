@@ -9,6 +9,9 @@ const PENDING = "econlens-publishing"; // the publish under way, so a reload can
 const SYNCED = "econlens-synced"; // set once drafts have been synced from this browser
 const POLL_MS = 5000;
 const POLL_LIMIT = 120; // ten minutes
+// GitHub and the Google script refuse much more than this at once, so more is sent in parts.
+const BATCH_CHARS = 55000;
+const BUSY_TRIES = 36; // three minutes
 const ADDRESS = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
 
 const ERRORS = {
@@ -84,6 +87,23 @@ export function changes() {
   return [...decisions, ...text, ...answered];
 }
 
+const size = (list) => JSON.stringify({ changes: list }).length;
+const byArticle = (list) =>
+  Object.values(
+    list.reduce((all, c) => ((all[c.article] = [...(all[c.article] || []), c]), all), {}),
+  );
+
+// Parts small enough to send. An article's changes stay together, because they are checked together: a highlight
+// may point at a key term added in the same publish.
+export function batches(list, limit = BATCH_CHARS) {
+  return byArticle(list).reduce((out, group) => {
+    const last = out[out.length - 1];
+    if (last && size([...last, ...group]) <= limit) last.push(...group);
+    else out.push([...group]);
+    return out;
+  }, []);
+}
+
 async function call(body) {
   const { url, code } = settings();
   // A plain-text body keeps this a "simple" request: Apps Script cannot answer a preflight.
@@ -147,19 +167,35 @@ async function liveSalt() {
   return (await response.json()).salt;
 }
 
+const wait = () => new Promise((done) => setTimeout(done, POLL_MS));
+
+// Sends the next part. Returns why it could not, or nothing once it is under way.
+async function send(pending) {
+  const [list, ...rest] = pending.queue;
+  const salt = await liveSalt();
+  let reply;
+  for (let i = 0; i < BUSY_TRIES; i++) {
+    reply = await call({ action: "publish", changes: list });
+    // Only worth waiting when earlier parts have gone, and they are what is still running.
+    if (reply.ok || reply.error !== "busy" || !pending.sent) break;
+    await wait();
+  }
+  if (!reply.ok) {
+    if (reply.error === "code") forgetSettings();
+    return ERRORS[reply.error] || `The script could not do that. ${reply.detail || ""}`;
+  }
+  const next = { ...pending, queue: rest, changes: list, request: reply.request, salt };
+  write(sessionStorage, PENDING, { ...next, sent: pending.sent + 1 });
+}
+
 export async function publish() {
   if (busy()) return;
   const list = changes();
   if (!list.length) return show(ERRORS.empty);
   show("Sending your changes", { working: true });
   try {
-    const salt = await liveSalt();
-    const reply = await call({ action: "publish", changes: list });
-    if (!reply.ok) {
-      if (reply.error === "code") forgetSettings();
-      return show(ERRORS[reply.error] || `The script could not do that. ${reply.detail || ""}`);
-    }
-    write(sessionStorage, PENDING, { request: reply.request, changes: list, salt });
+    const why = await send({ queue: batches(list), sent: 0, saved: 0, reasons: [] });
+    if (why) return show(why);
     await follow();
   } catch (e) {
     show("Could not reach your Google script. Check the address and your connection.");
@@ -171,56 +207,97 @@ export function resume() {
   if (!polling && !progress && read(sessionStorage, PENDING) && settings()) follow();
 }
 
-const wait = () => new Promise((done) => setTimeout(done, POLL_MS));
-
 async function follow() {
-  const pending = read(sessionStorage, PENDING);
+  let pending = read(sessionStorage, PENDING);
   if (!pending || polling) return;
+  // a publish begun before parts existed
+  pending = { queue: [], sent: 1, saved: 0, reasons: [], ...pending };
   polling = true;
   const finish = (text, more) => {
     write(sessionStorage, PENDING, null);
     show(text, more);
   };
+  const part = () =>
+    pending.queue.length || pending.sent > 1
+      ? ` (part ${pending.sent}, ${pending.queue.length} to go)`
+      : "";
+  // Starts the next part. False when there is none to start, or it could not be started.
+  const advance = async () => {
+    let why;
+    try {
+      why = await send(pending);
+    } catch (e) {
+      why = "Could not reach your Google script.";
+    }
+    if (why) {
+      const left = pending.queue.flat().length;
+      finish(`${why} ${left} changes were not sent. Publish again to send them.`, {
+        reasons: pending.reasons,
+      });
+      return false;
+    }
+    pending = read(sessionStorage, PENDING);
+    return true;
+  };
   try {
-    show("Waiting to start", { working: true });
-    let saved = false,
-      failures = 0;
-    for (let i = 0; i < POLL_LIMIT; i++) {
+    show(`Waiting to start${part()}`, { working: true });
+    let failures = 0,
+      polls = 0,
+      deploying = false;
+    while (polls++ < POLL_LIMIT) {
       await wait();
       let reply;
       try {
-        if (saved) {
+        if (deploying) {
           if ((await liveSalt()) !== pending.salt) {
             return finish("Live. Reload and log in again to carry on.", { reload: true });
           }
           continue;
         }
         reply = await call({ action: "status", request: pending.request });
+        failures = 0;
+        if (!reply.ok) return finish(ERRORS[reply.error] || "The script could not check progress.");
+        if (reply.state === "refused") {
+          const together = byArticle(pending.changes);
+          // One article's problem should not hold back the others: send each on its own.
+          if (together.length > 1) pending.queue = [...together, ...pending.queue];
+          else {
+            const why = reply.reasons || [];
+            pending.reasons = [...pending.reasons, ...(why.length ? why : ["No reason given."])];
+            pending.link = reply.link;
+          }
+        } else if (reply.state === "unpublished") {
+          return finish("Your changes are saved, but the site was not rebuilt. Publish again.", {
+            link: reply.link,
+          });
+        } else if (reply.state === "done") {
+          pending.saved += pending.changes.length;
+          store.commitPublished(pending.changes);
+          // so that the other devices stop offering what has now been published
+          if (read(localStorage, SYNCED)) sync(true);
+        } else {
+          if (reply.state === "saving") show(`Saving your changes${part()}`, { working: true });
+          else if (reply.state === "publishing")
+            show(`Saved. Rebuilding the site${part()}`, { working: true });
+          continue;
+        }
+        if (pending.queue.length) {
+          if (!(await advance())) return;
+          polls = 0;
+          show(`Waiting to start${part()}`, { working: true });
+        } else if (pending.reasons.length) {
+          const text = pending.saved
+            ? `Published ${pending.saved} changes. The rest were refused and are still waiting here.`
+            : "Refused, so nothing was changed.";
+          return finish(text, { reasons: pending.reasons, link: pending.link });
+        } else {
+          deploying = true;
+          show("Published. Waiting for the site to update", { working: true });
+        }
       } catch (e) {
         if (++failures < 5) continue;
         return show("Lost touch with the publish. Reload to check on it again.", { reload: true });
       }
-      failures = 0;
-      if (!reply.ok) return finish(ERRORS[reply.error] || "The script could not check progress.");
-      if (reply.state === "refused") {
-        return finish("Refused, so nothing was changed.", {
-          reasons: reply.reasons || [],
-          link: reply.link,
-        });
-      }
-      if (reply.state === "unpublished") {
-        return finish("Your changes are saved, but the site was not rebuilt. Publish again.", {
-          link: reply.link,
-        });
-      }
-      if (reply.state === "done") {
-        saved = true;
-        store.commitPublished(pending.changes);
-        // so that the other devices stop offering what has now been published
-        if (read(localStorage, SYNCED)) sync(true);
-        show("Published. Waiting for the site to update", { working: true });
-      } else if (reply.state === "saving") show("Saving your changes", { working: true });
-      else if (reply.state === "publishing") show("Saved. Rebuilding the site", { working: true });
     }
     finish("This is taking longer than usual. Reload in a few minutes to check.", { reload: true });
   } finally {

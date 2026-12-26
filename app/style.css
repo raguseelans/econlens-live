@@ -1407,6 +1407,14 @@ dialog.editor .row {
 .suggestion .row {
   gap: 0.5rem;
 }
+dialog.editor details {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+dialog.editor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
 dialog.editor .teachers li {
   margin: 0.4rem 0;
 }

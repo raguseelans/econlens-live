@@ -99,6 +99,7 @@ function pieces(field, value) {
       ...(value.title === null ? [] : [`Heading: ${value.title}`]),
       ...value.items.map((p) => `${p.label}: ${p.text}`),
     ];
+  if (field === "key_terms") return value.map((t) => `${t.term}: ${t.definition}`);
   if (field !== "chain") return value;
   return value.map((s) =>
     [
@@ -118,6 +119,8 @@ function partName(ctx, field, value) {
     why_it_matters: "why_heading",
     points: null,
     chain: "chain_heading",
+    key_terms: "terms_heading",
+    concepts: "concepts_heading",
   }[field];
   return heading ? ctx.cur.label(heading) : value.title || "Points";
 }

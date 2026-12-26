@@ -11,6 +11,7 @@ const WORD = /[a-z0-9\u00a3$%']+/g;
 export function strings(field, value) {
   if (field === "chain") return value.map((s) => s.text);
   if (field === "points") return value.items.map((p) => p.text);
+  if (field === "key_terms") return value.map((t) => t.definition);
   return value;
 }
 

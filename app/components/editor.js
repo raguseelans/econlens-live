@@ -1,4 +1,5 @@
-// The teacher's editors: the summary and "why it matters", the box of labelled points, and the chain of reasoning.
+// The teacher's editors: the summary and "why it matters", the box of labelled points, and the chain of reasoning with
+// its key terms and course concepts.
 // Typing saves a draft on this device; nothing reaches the database until it is published. The limits shown here are
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
@@ -12,16 +13,31 @@ const SECTION = {
   why_it_matters: "sec-summary",
   points: "sec-data",
   chain: "sec-theory",
+  key_terms: "sec-theory",
+  concepts: "sec-theory",
 };
+const TERMS = { min: 5, max: 10 };
+const CONCEPTS = { min: 3 };
 const POINTS = { min: 3, max: 4, label: 40 };
 const MARKS = { max: 4, words: 8 };
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
 // Problems that publishing would refuse.
-function problems(field, value, published) {
+function problems(field, value, published, values) {
   const out = [];
-  if (field === "points") {
+  const twice = (names) => new Set(names.map((n) => n.trim().toLowerCase())).size < names.length;
+  if (field === "key_terms") {
+    if (value.length < TERMS.min || value.length > TERMS.max)
+      out.push(`Keep ${TERMS.min} to ${TERMS.max} of them.`);
+    value
+      .filter((t) => !t.definition.trim())
+      .forEach((t) => out.push(`\u201c${t.term}\u201d needs a definition.`));
+    if (twice(value.map((t) => t.term))) out.push("The same term is listed twice.");
+  } else if (field === "concepts") {
+    if (value.length < CONCEPTS.min) out.push(`Keep at least ${CONCEPTS.min}.`);
+    if (twice(value)) out.push("The same concept is listed twice.");
+  } else if (field === "points") {
     const n = value.items.length;
     if (n < POINTS.min || n > POINTS.max) out.push(`Use ${POINTS.min} or ${POINTS.max} points.`);
     if (value.items.some((p) => !p.label.trim() || !p.text.trim()))
@@ -44,6 +60,10 @@ function problems(field, value, published) {
           if (taken.some(([a, b]) => from < b && a < to)) out.push(`${at}: highlights overlap.`);
           taken.push([from, to]);
         }
+        if (values.concepts && !values.concepts.includes(m.concept))
+          out.push(`${at}: the concept \u201c${m.concept}\u201d is not in the list.`);
+        if (m.term && values.key_terms && !values.key_terms.some((t) => t.term === m.term))
+          out.push(`${at}: the term \u201c${m.term}\u201d is not in the list.`);
         if (words(m.phrase) > MARKS.words)
           out.push(`${at}: highlight at most ${MARKS.words} words at a time.`);
       });
@@ -101,6 +121,105 @@ function tools(...buttons) {
   el.className = "tools";
   el.append(...buttons);
   return el;
+}
+
+function fold(summary, ...children) {
+  const el = document.createElement("details");
+  const title = document.createElement("summary");
+  title.textContent = summary;
+  el.append(title, ...children);
+  return el;
+}
+
+function note(text) {
+  const el = document.createElement("p");
+  el.className = "hint";
+  el.textContent = text;
+  return el;
+}
+
+// A definition can be on screen twice (beside its highlight and in the list), so typing in one updates the other.
+function definitionBox(entry, changed) {
+  const el = input(
+    `Definition of ${entry.term}`,
+    entry.definition,
+    (v) => {
+      entry.definition = v;
+      el.closest("dialog")
+        .querySelectorAll("textarea[data-term]")
+        .forEach((box) => {
+          if (box.dataset.term === entry.term && box.value !== v) box.value = v;
+        });
+      changed();
+    },
+    3,
+  );
+  el.querySelector("textarea").dataset.term = entry.term;
+  return el;
+}
+
+// Adds a concept that is not in the article's list, and uses it for this highlight.
+function newConcept(lists, mark) {
+  let name = "";
+  return fold(
+    "New concept",
+    input("Name of the concept", "", (v) => (name = v)),
+    tools(
+      button("Add and use it", () => {
+        const wanted = name.trim();
+        if (!wanted) return;
+        const found = lists.concepts.find((c) => c.toLowerCase() === wanted.toLowerCase());
+        if (!found) lists.concepts.push(wanted);
+        mark.concept = found || wanted;
+        lists.commit();
+      }),
+    ),
+  );
+}
+
+// Searches the bank of terms used across all articles, or takes a new one, and uses it for this highlight.
+function findTerm(lists, mark) {
+  let term = "",
+    definition = "",
+    offered = "";
+  const why = note("");
+  const def = input("Definition", "", (v) => (definition = v), 3);
+  const search = input("Search all key terms, or type a new one", "", (v) => {
+    term = v;
+    const known = lists.bank.get(v.trim().toLowerCase());
+    // fill in a known definition, without overwriting one the teacher has typed
+    if (definition === offered) {
+      offered = known ? known.definition : "";
+      definition = def.querySelector("textarea").value = offered;
+    }
+  });
+  search.querySelector("input").setAttribute("list", "termbank");
+  return fold(
+    "Find or add a key term",
+    search,
+    def,
+    tools(
+      button("Add and use it", () => {
+        const wanted = term.trim();
+        const same = (t) => t.term.toLowerCase() === wanted.toLowerCase();
+        const here = lists.key_terms.find(same);
+        if (!wanted) why.textContent = "Type a term first.";
+        else if (here) {
+          mark.term = here.term;
+          lists.commit();
+        } else if (!definition.trim()) why.textContent = "Give it a definition.";
+        else if (lists.key_terms.length >= TERMS.max)
+          why.textContent = `There are already ${TERMS.max}. Remove one below that is not highlighted.`;
+        else {
+          const known = lists.bank.get(wanted.toLowerCase());
+          mark.term = known ? known.term : wanted;
+          lists.key_terms.push({ term: mark.term, definition: definition.trim() });
+          lists.commit();
+        }
+      }),
+    ),
+    why,
+  );
 }
 
 // The form for one part. It edits `value` in place, calls changed() on each keystroke and redraw() when boxes are
@@ -163,9 +282,49 @@ const FORMS = {
     ];
   },
 
-  chain(ctx, art, field, value, changed, redraw) {
-    const concepts = art.theory.concepts || [];
-    const terms = (art.key_terms || []).map((t) => t.term);
+  key_terms(ctx, art, field, value, changed, redraw, lists) {
+    const used = new Set(lists.chain.flatMap((s) => s.theory.map((m) => m.term)));
+    return [
+      group(
+        ctx.cur.label("terms_heading"),
+        ...value.flatMap((t, i) => [
+          definitionBox(t, changed),
+          tools(
+            button(
+              `Remove ${t.term}`,
+              () => lists.commit(value.splice(i, 1)),
+              used.has(t.term) || value.length <= TERMS.min,
+            ),
+          ),
+        ]),
+        note("A highlighted term cannot be removed."),
+      ),
+    ];
+  },
+
+  concepts(ctx, art, field, value, changed, redraw, lists) {
+    const used = new Set(lists.chain.flatMap((s) => s.theory.map((m) => m.concept)));
+    return [
+      group(
+        ctx.cur.label("concepts_heading"),
+        ...value.map((c, i) =>
+          tools(
+            note(c),
+            button(
+              "Remove",
+              () => lists.commit(value.splice(i, 1)),
+              used.has(c) || value.length <= CONCEPTS.min,
+            ),
+          ),
+        ),
+        note("A highlighted concept cannot be removed."),
+      ),
+    ];
+  },
+
+  chain(ctx, art, field, value, changed, redraw, lists) {
+    const concepts = lists.concepts;
+    const terms = lists.key_terms.map((t) => t.term);
     const move = (i, by) => () => {
       const [step] = value.splice(i, 1);
       value.splice(i + by, 0, step);
@@ -189,11 +348,16 @@ const FORMS = {
               changed();
             },
           ),
+          newConcept(lists, m),
           choice("Key term", [["", "None"], ...terms.map((t) => [t, t])], m.term || "", (v) => {
             if (v) m.term = v;
             else delete m.term;
-            changed();
+            redraw(); // to show that term's definition
           }),
+          ...lists.key_terms
+            .filter((t) => t.term === m.term)
+            .map((t) => definitionBox(t, () => lists.changed("key_terms"))),
+          findTerm(lists, m),
           tools(button("Remove highlight", () => redraw(s.theory.splice(j, 1)))),
         );
         return el;
@@ -243,7 +407,10 @@ const FORMS = {
 
 export function openEditor(ctx, id, which) {
   const published = ctx.store.publishedArticle(id);
-  const fields = which === "summary" ? ["summary", "why_it_matters"] : [which];
+  const fields = {
+    summary: ["summary", "why_it_matters"],
+    chain: ["chain", "concepts", "key_terms"],
+  }[which] || [which];
   const titles = {
     summary: "Edit the text",
     points: "Edit the points box",
@@ -264,11 +431,25 @@ export function openEditor(ctx, id, which) {
     '<button class="btn primary">Show on the page</button></div></form>';
   document.body.appendChild(dialog);
 
+  // The parts as they are being edited. The chain's highlights point at the concepts and key terms.
+  const lists = { bank: new Map() };
+  if (which === "chain") {
+    const bank = document.createElement("datalist");
+    bank.id = "termbank";
+    dialog.appendChild(bank);
+    ctx.store.termBank().then((found) => {
+      lists.bank = found;
+      bank.innerHTML = [...found.values()]
+        .map((t) => `<option value="${esc(t.term)}"></option>`)
+        .join("");
+    });
+  }
+
   const parts = fields.map((field) => {
     const el = document.createElement("div");
     dialog.querySelector(".parts").appendChild(el);
     const now = drafts.valueOf(published, field);
-    let value;
+    let value, recheck, save;
     const draw = () => {
       const draft = drafts.get(id, field);
       const stale = document.createElement("p");
@@ -289,6 +470,7 @@ export function openEditor(ctx, id, which) {
         link("use the published version", () => {
           drafts.discard(id, field);
           load();
+          drawAll();
         }),
       );
       const err = document.createElement("p"),
@@ -298,7 +480,7 @@ export function openEditor(ctx, id, which) {
       let latest = 0;
       const check = async () => {
         const turn = ++latest;
-        const found = problems(field, value, now);
+        const found = problems(field, value, now, lists);
         const show = () => {
           err.textContent = found.length ? `${found.join(" ")} Publishing would be refused.` : "";
           err.hidden = !found.length;
@@ -327,6 +509,7 @@ export function openEditor(ctx, id, which) {
           return;
         }
         check();
+        if (field !== "chain" && lists.chain) parts.find((p) => p.field === "chain")?.recheck?.();
       };
       const redraw = () => {
         changed();
@@ -334,18 +517,43 @@ export function openEditor(ctx, id, which) {
         draw();
         dialog.scrollTop = at;
       };
+      recheck = check;
+      save = changed;
       const form = FORMS[field] || FORMS.paragraphs;
-      el.replaceChildren(...form(ctx, published, field, value, changed, redraw), err, warn, stale);
+      el.replaceChildren(
+        ...form(ctx, published, field, value, changed, redraw, lists),
+        err,
+        warn,
+        stale,
+      );
       check();
     };
     const load = () => {
       const draft = drafts.get(id, field);
-      value = copy(draft ? draft.after : now);
-      draw();
+      value = lists[field] = copy(draft ? draft.after : now);
     };
     load();
-    return { field, load };
+    return {
+      field,
+      load,
+      draw: () => draw(),
+      save: () => save(),
+      recheck: () => recheck(),
+    };
   });
+  const drawAll = () => {
+    const at = dialog.scrollTop;
+    parts.forEach((p) => p.draw());
+    dialog.scrollTop = at;
+  };
+  // One part changed from inside another, such as a definition typed beside its highlight.
+  lists.changed = (field) => parts.find((p) => p.field === field).save();
+  // Something was added or removed: keep every part and redraw them all.
+  lists.commit = () => {
+    parts.forEach((p) => p.save());
+    drawAll();
+  };
+  drawAll();
 
   dialog.querySelector(".discard").onclick = () => {
     if (!confirm("Discard your draft of this part?")) return;
@@ -353,6 +561,7 @@ export function openEditor(ctx, id, which) {
       drafts.discard(id, field);
       load();
     });
+    drawAll();
   };
   // Closing by any route (the button or Escape) redraws the page with the draft on it.
   dialog.addEventListener("close", async () => {

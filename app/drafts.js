@@ -1,10 +1,10 @@
-// Unpublished rewording of parts of an article: summary, "why it matters", the box of labelled points and the chain
-// of reasoning. Drafts stay on this device until they are published or discarded, so closing the tab does not lose
+// Unpublished rewording of parts of an article: summary, "why it matters", the box of labelled points, the chain
+// of reasoning, the key terms and the course concepts. Drafts stay on this device until they are published or discarded, so closing the tab does not lose
 // work. They are shown only in the teacher view. The shape of each part matches value_of in backend/edits.py.
 
 const KEY = "econlens-drafts";
 const GONE = "econlens-drafts-gone"; // when drafts were discarded or published, so that syncing does not revive them
-export const FIELDS = ["summary", "why_it_matters", "points", "chain"];
+export const FIELDS = ["summary", "why_it_matters", "points", "chain", "key_terms", "concepts"];
 
 function read(key) {
   try {
@@ -63,6 +63,8 @@ function withChain(article, steps) {
 
 export function valueOf(article, field) {
   if (field === "chain") return chainOf(article);
+  if (field === "key_terms") return article.key_terms || [];
+  if (field === "concepts") return (article.theory || {}).concepts || [];
   if (field === "points") {
     const v = article.visuals || {};
     return { title: v.points_title ?? null, items: v.points || [] };
@@ -72,6 +74,8 @@ export function valueOf(article, field) {
 
 export function withValue(article, field, value) {
   if (field === "chain") return withChain(article, value);
+  if (field === "key_terms") return { ...article, key_terms: value };
+  if (field === "concepts") return { ...article, theory: { ...article.theory, concepts: value } };
   if (field === "points") {
     const visuals = { ...article.visuals, points: value.items };
     if (value.title === null) delete visuals.points_title;

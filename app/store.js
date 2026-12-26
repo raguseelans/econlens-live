@@ -85,6 +85,21 @@ export async function loadArticle(id) {
   return isTeacher() ? drafts.applyTo(applyReview(articleCache.get(id))) : articleCache.get(id);
 }
 
+// Every key term used anywhere, for the teacher to search: {lower-case term: {term, definition}}.
+export async function termBank() {
+  const bank = new Map();
+  if (!isTeacher()) return bank;
+  const loaded = await Promise.allSettled(
+    state.teacherIndex.articles.map((e) => loadArticle(e.id)),
+  );
+  loaded.forEach((r) => {
+    ((r.value && r.value.key_terms) || []).forEach((t) => {
+      if (!bank.has(t.term.toLowerCase())) bank.set(t.term.toLowerCase(), t);
+    });
+  });
+  return bank;
+}
+
 // The article as it was published, without the teacher's unsaved changes (only once it has been loaded).
 export const publishedArticle = (id) => articleCache.get(id);
 
