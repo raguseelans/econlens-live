@@ -7,6 +7,9 @@ export function currentRoute() {
   if (art)
     return { name: "article", id: decodeURIComponent(art[1]), ...(art[2] ? { sec: art[2] } : {}) };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
+  // "#/teacher" is the teacher overview; "#/teacher/todo" and "#/teacher/projects" are the owner's planner.
+  const teach = /^#\/teacher(?:\/(todo|projects))?\/?$/.exec(location.hash);
+  if (teach) return { name: "teacher", ...(teach[1] ? { page: teach[1] } : {}) };
   if (/^#\/digest\/?$/.test(location.hash)) return { name: "digest" };
   // "#/records" lists the article records (teachers only); "#/records/<id>" is one article's.
   const rec = /^#\/records(?:\/([^/]*))?$/.exec(location.hash);
@@ -28,6 +31,14 @@ export function digestHref() {
 
 export function recordsHref(id) {
   return "#/records" + (id ? "/" + encodeURIComponent(id) : "");
+}
+
+export function teacherHref() {
+  return "#/teacher";
+}
+
+export function plannerHref(page) {
+  return "#/teacher/" + page;
 }
 
 export function homeHref() {

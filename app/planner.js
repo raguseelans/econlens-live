@@ -1,0 +1,81 @@
+// The owner's planner as the pages see it: to-dos, project statuses and the project list. It is kept by the
+// Google script; here it lives in memory only. A change shows at once and is sent in the background.
+import * as publisher from "./publish.js";
+
+let items = {}; // everything the script holds
+let unsent = {}; // changes it has not yet confirmed
+let list = null; // the projects, or null if the script cannot read them
+let loaded = false;
+let problem = "";
+let sending = null;
+let code = null; // whose planner this is
+let changed = () => {};
+
+export const onChange = (fn) => (changed = fn);
+export const connected = () => !!publisher.settings();
+
+export function reset() {
+  items = {};
+  unsent = {};
+  list = null;
+  loaded = false;
+  problem = "";
+  code = null;
+}
+
+export const state = () => ({
+  items: { ...items, ...unsent },
+  projects: list,
+  loaded,
+  problem,
+  saving: !!sending,
+  unsaved: Object.keys(unsent).length,
+});
+
+// Sends whatever is waiting and takes the script's copy back. One request at a time.
+export function refresh() {
+  if (!connected()) return Promise.resolve();
+  if (code !== publisher.settings().code) {
+    reset();
+    code = publisher.settings().code;
+  }
+  if (sending) return sending;
+  const batch = { ...unsent },
+    asked = code;
+  sending = publisher.manage({ action: "planner", items: batch }).then((reply) => {
+    sending = null;
+    if (asked !== code) return; // logged out or changed code while waiting
+    if (reply.ok) {
+      items = reply.items;
+      list = reply.projects;
+      loaded = true;
+      problem = "";
+      Object.keys(batch).forEach((key) => {
+        if (unsent[key] === batch[key]) delete unsent[key];
+      });
+    } else problem = reply.why;
+    changed();
+    if (reply.ok && Object.keys(unsent).length) refresh(); // changed again while this was on its way
+  });
+  changed();
+  return sending;
+}
+
+export function save(key, fields) {
+  unsent[key] = { ...fields, at: Date.now() };
+  refresh();
+}
+
+export const newTaskKey = () =>
+  "task|" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// The to-dos, those still to do first, each in the order they were written.
+export function tasks() {
+  return Object.entries(state().items)
+    .filter(([key, item]) => key.startsWith("task|") && !item.gone)
+    .sort(([a, x], [b, y]) => x.done - y.done || a.localeCompare(b));
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (Object.keys(unsent).length) e.preventDefault();
+});

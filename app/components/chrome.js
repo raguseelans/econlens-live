@@ -1,5 +1,6 @@
 // Top bar buttons (light/dark, teacher login and logout) and the login dialog.
 import { toggleMode } from "../theme.js";
+import * as planner from "../planner.js";
 
 export function renderAccount(ctx) {
   const el = document.getElementById("account");
@@ -20,6 +21,7 @@ export function renderAccount(ctx) {
   if (out)
     out.onclick = () => {
       ctx.store.teacherLogout();
+      planner.reset();
       ctx.render();
     };
   if (open)

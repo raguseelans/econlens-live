@@ -17,6 +17,7 @@ export const state = {
 };
 const articleCache = new Map();
 let records = null; // the teacher-only article records, loaded when first opened
+let dashboard = null; // the teacher overview's facts, loaded when first opened
 
 async function getJson(path) {
   const r = await fetch(path, { cache: "no-cache" });
@@ -50,6 +51,7 @@ export async function teacherLogin(password) {
   state.teacherIndex = index;
   articleCache.clear();
   records = null;
+  dashboard = null;
 }
 
 export function teacherLogout() {
@@ -58,11 +60,18 @@ export function teacherLogout() {
   state.filters = { ...state.filters, status: "" };
   articleCache.clear();
   records = null;
+  dashboard = null;
 }
 
 export async function loadRecords() {
   if (!records) records = await decryptJson(state.teacherKey, await getJson("teacher/records.enc"));
   return records;
+}
+
+export async function loadDashboard() {
+  if (!dashboard)
+    dashboard = await decryptJson(state.teacherKey, await getJson("teacher/dashboard.enc"));
+  return dashboard;
 }
 
 // ---------------------------------------------------------------- reading

@@ -2,6 +2,7 @@
 // the steps that made it. It draws the blocks it is given and knows nothing about what they mean.
 import { esc, fmtDate } from "../util.js";
 import { articleHref, currentRoute, recordsHref } from "../router.js";
+import { teacherShell } from "./teacher-shell.js";
 
 const view = { q: "", status: "" };
 const lane = (cur, key) =>
@@ -114,7 +115,10 @@ export async function renderRecords(ctx, id) {
     app = document.getElementById("app");
   ctx.renderTeacherBar(null);
   document.title = `${cur.label("nav_records")} | ${cur.config.site.name}`;
-  const wrap = (html) => (app.innerHTML = `<div class="dash records">${html}</div>`);
+  const wrap = (html) => {
+    if (store.isTeacher()) teacherShell(ctx, app, "records", "records", html);
+    else app.innerHTML = `<div class="dash records">${html}</div>`;
+  };
 
   if (!store.isTeacher()) {
     wrap(

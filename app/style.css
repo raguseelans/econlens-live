@@ -1508,6 +1508,11 @@ dialog.editor .teachers li {
     align-items: center;
     justify-content: center;
   }
+  .tqueue li.ttask label,
+  .tshell select,
+  .tadd input {
+    min-height: 44px;
+  }
   /* the contents list: the links stay one to a line (a block-level flex box, not inline) and are finger-tall */
   nav.toc a {
     min-height: 44px;
@@ -4036,4 +4041,225 @@ html[data-mode="dark"] {
   .rec-step dl {
     grid-template-columns: 1fr;
   }
+}
+
+/* The teacher section: a side menu and the overview's cards. */
+.tshell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem max(1.25rem, env(safe-area-inset-right, 0px)) 3rem
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  font-family: var(--sans);
+}
+.tside {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 2px;
+}
+.tside p {
+  margin: 0.9rem 0.75rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tside a,
+.tside button {
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tside a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tmain h2 {
+  margin: 1.2rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.tshell .tcard {
+  min-width: 0;
+  margin: 0 0 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tcard header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.tcard header span,
+.tnote,
+.tqueue small,
+.tstats span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.tqueue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tqueue li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.tqueue li > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.tqueue b,
+.tqueue small {
+  display: block;
+}
+.tbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tbtns a.btn {
+  text-decoration: none;
+}
+.tstats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.tstats .tcard b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.8rem;
+}
+.tsplit {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tsplit .approved {
+  background: var(--good);
+}
+.tsplit .pending {
+  background: var(--warn-ink);
+}
+.tsplit .flagged {
+  background: var(--bad);
+}
+.tcov {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 6px;
+}
+.tcov > b {
+  flex: none;
+  width: 4.5rem;
+  font-size: 0.82rem;
+}
+.tcov > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.tcell {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  cursor: pointer;
+}
+.tcell.l1 {
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+.tcell.l2 {
+  background: color-mix(in srgb, var(--accent) 65%, var(--surface));
+}
+.tcell.l3 {
+  background: var(--accent);
+}
+@media (max-width: 800px) {
+  .tshell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .tside {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .tside p {
+    display: none;
+  }
+  .tstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The owner's planner. */
+.tadd {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.tadd input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.tqueue li.ttask {
+  flex-wrap: nowrap;
+}
+.tqueue li.ttask label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ttask input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.ttask input:checked + span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.tshell select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
 }

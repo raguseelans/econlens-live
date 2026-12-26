@@ -170,9 +170,12 @@ function suggestionsHtml(ctx, art) {
   const links = ctx.store.state.teacherIndex.articles
     .filter((e) => e.suggestions > 0)
     .map((e) => `<a href="#/a/${esc(e.id)}">${esc(e.headline)}</a>`);
-  return links.length
-    ? `<p class="note">Claude has suggestions waiting for: ${links.join("; ")}</p>`
-    : "";
+  if (!links.length) return "";
+  const list = links.join("; ");
+  // The overview is for scanning, so the list stays folded there.
+  return document.body.dataset.page === "teacher"
+    ? `<details class="note"><summary>Claude has suggestions waiting on ${plural(links.length, "article")}</summary>${list}</details>`
+    : `<p class="note">Claude has suggestions waiting for: ${list}</p>`;
 }
 
 // What is about to change, in words: headline, then old and new.
@@ -274,10 +277,10 @@ async function syncDrafts(ctx) {
   if (await publisher.sync()) ctx.render();
 }
 
-function askForTeachers(ctx) {
+export function askForTeachers(ctx) {
   if (publisher.settings()) return openTeachers();
   scriptDialog({
-    title: "Manage teachers",
+    title: ctx.cur.label("nav_teachers"),
     body: "<p>Choose who can publish changes.</p>",
     action: "Continue",
     onOk: openTeachers,
@@ -293,6 +296,17 @@ function askToSync(ctx) {
     action: "Sync",
     onOk: () => syncDrafts(ctx),
     again: () => askToSync(ctx),
+  });
+}
+
+// Asks for the script's address and code on a device that has not got them yet, then draws the page again.
+export function connectScript(ctx) {
+  scriptDialog({
+    title: ctx.cur.label("planner_connect"),
+    body: `<p>${esc(ctx.cur.label("planner_connect_why"))}</p>`,
+    action: "Continue",
+    onOk: () => ctx.render(),
+    again: () => connectScript(ctx),
   });
 }
 
@@ -360,7 +374,7 @@ export function renderTeacherBar(ctx, art) {
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
   html += `<button class="linkbtn inline" id="syncbtn"${publisher.busy() ? " disabled" : ""}>Sync drafts</button>`;
-  html += '<button class="linkbtn inline" id="teachersbtn">Manage teachers</button>';
+  html += `<button class="linkbtn inline" id="teachersbtn">${esc(cur.label("nav_teachers"))}</button>`;
   html += "</div>";
   if (changes) {
     html +=
