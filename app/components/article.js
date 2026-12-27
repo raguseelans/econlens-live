@@ -190,13 +190,12 @@ export async function renderArticle(ctx, id) {
     "</main></div>";
 
   app.querySelectorAll("nav.toc a[data-scroll]").forEach((l) => {
-    // A real link: it changes the address, so Back and a reload return to that section. Choosing the section
-    // that is already in the address changes nothing, so scroll to it by hand.
+    // A real link, so it can be copied and a reload returns to the section. It replaces the address rather than
+    // adding a step, so that Back leaves the article instead of walking through its sections.
     l.onclick = (e) => {
-      if (location.hash === l.getAttribute("href")) {
-        e.preventDefault();
-        jumpToSection(l.dataset.scroll);
-      }
+      e.preventDefault();
+      history.replaceState(history.state, "", l.getAttribute("href"));
+      jumpToSection(l.dataset.scroll);
     };
   });
   document.getElementById("printbtn").onclick = () => window.print();

@@ -1,6 +1,5 @@
 // The digest: the newest article and everything published in the seven days before it, grouped by theme.
 import { esc, fmtDate } from "../util.js";
-import { homeHref } from "../router.js";
 import { cardHtml } from "./home.js";
 
 const DAY = 24 * 3600 * 1000;
@@ -33,7 +32,7 @@ export function renderDigest(ctx) {
       .join("");
   }
   app.innerHTML =
-    `<div class="dash" style="padding-top:0"><nav class="no-print"><a class="back" href="${homeHref()}">&larr; ${esc(cur.label("back_list"))}</a></nav>` +
+    `<div class="dash" style="padding-top:0">` +
     `<div class="intro"><h1>${esc(cur.label("digest_title"))}</h1><p>${esc(range)}</p></div>${body}</div>`;
   document.title = `${cur.label("digest_title")} | ${cur.config.site.name}`;
 }

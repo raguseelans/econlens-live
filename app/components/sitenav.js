@@ -2,6 +2,7 @@
 import { esc } from "../util.js";
 import { currentRoute, digestHref, homeHref, teacherHref, topicsHref } from "../router.js";
 import { drawGlobe, scrollToEl } from "../motion.js";
+import { newPlace } from "../back.js";
 
 const NONE = { q: "", theme: "", source: "", status: "", topic: "" };
 
@@ -56,12 +57,17 @@ export function renderSiteNav(ctx) {
     if (!a) return;
     e.preventDefault();
     const theme = a.dataset.go === "theme" ? a.dataset.theme : "";
+    const home = currentRoute().name === "home";
+    if (home && theme !== store.state.filters.theme) newPlace(); // so that Back returns from it
     store.state.filters = { ...NONE, theme };
-    if (currentRoute().name === "home") ctx.render();
+    if (home) ctx.render();
     else location.hash = homeHref();
     // a theme goes straight to its stories; Home goes back to the opening screen
     setTimeout(
-      () => (theme ? scrollToEl(document.getElementById("app")) : window.scrollTo(0, 0)),
+      () =>
+        theme
+          ? scrollToEl(document.getElementById("app"))
+          : window.scrollTo({ top: 0, behavior: "instant" }),
       60,
     );
   };

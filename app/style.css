@@ -147,7 +147,6 @@ html[data-mode="dark"] [data-colour="purple"] {
   box-sizing: border-box;
 }
 html {
-  scroll-behavior: smooth;
   /* phones: keep text size fixed on rotation, and keep the area revealed by pulling past the edge on the page colour */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -155,9 +154,6 @@ html {
   overscroll-behavior-y: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   * {
     animation: none !important;
     transition: none !important;
@@ -3245,7 +3241,6 @@ html[data-mode="dark"] {
   --globe2: #6fb2f5;
 }
 .fp,
-.pick .more,
 .related .more {
   font-family: var(--np-body);
 }
@@ -3273,9 +3268,6 @@ html[data-mode="dark"] {
   html,
   body {
     overflow-anchor: none;
-  }
-  html.lenis {
-    scroll-behavior: auto;
   }
   body {
     overflow-x: clip;
@@ -3375,8 +3367,8 @@ html[data-mode="dark"] {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    height: calc(100svh - var(--navh) - clamp(15rem, 36svh, 19.5rem));
-    min-height: 19rem;
+    height: calc(100svh - var(--navh) - clamp(19rem, 46svh, 22rem));
+    min-height: 15rem;
     padding: 0 1rem;
   }
   body:not([data-page="home"]) .mast {
@@ -3434,9 +3426,9 @@ html[data-mode="dark"] {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: clamp(12rem, 30svh, 16rem);
+    min-height: 12rem;
     margin: 0;
-    padding: 1.2rem 0.4rem;
+    padding: 1rem 0.4rem;
     border-top-color: var(--accent);
     text-align: left;
   }
@@ -3462,37 +3454,32 @@ html[data-mode="dark"] {
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .pick .more {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows 0.35s ease,
-      opacity 0.35s ease;
+  .picker .pick h2 {
+    font-size: 1.35rem;
+    line-height: 1.15;
   }
-  .pick .more > div {
-    overflow: hidden;
-    min-height: 0;
+  .picker .pick.lead h2 {
+    font-size: clamp(1.45rem, min(3vw, 5svh), 2.3rem);
   }
-  .pick .more .meta {
+  .picker .pick .ptopic {
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+  }
+  .pick .meta {
     margin: 0;
-    padding-top: 0.9rem;
+    padding-top: 0.5rem;
   }
-  .pick .more .meta b {
+  .pick .meta b {
     color: var(--accent);
-    margin-right: 0.5rem;
   }
-  .pick .more .clamp {
+  .pick .clamp {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    margin: 0.4rem 0 0;
-  }
-  .pick:focus-within .more,
-  .pick.open .more {
-    grid-template-rows: 1fr;
-    opacity: 1;
+    margin: 0.3rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
   }
 
   /* article: the headline over the globe, then the sections as numbered rows */
@@ -3808,10 +3795,6 @@ html[data-mode="dark"] {
   }
 
   @media (hover: hover) {
-    .picker .pick:hover .more {
-      grid-template-rows: 1fr;
-      opacity: 1;
-    }
     body[data-page="article"] section.folded:not(.opened) .foldbtn:hover .fp,
     body[data-page="article"] section.folded:not(.opened) .foldbtn:focus-visible .fp {
       grid-template-rows: 1fr;
@@ -3877,8 +3860,8 @@ html[data-mode="dark"] {
       padding-left: 0;
     }
     .mast {
-      height: calc(100svh - var(--navh) - 15rem);
-      min-height: 16rem;
+      height: calc(100svh - var(--navh) - 21rem);
+      min-height: 13rem;
     }
     .picker .pick {
       min-height: 12rem;
@@ -3892,7 +3875,6 @@ html[data-mode="dark"] {
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pick .more,
     .fp,
     .related .more {
       transition: none;
@@ -4308,4 +4290,37 @@ html[data-mode="dark"] {
   display: block;
   height: 100%;
   background: var(--accent);
+}
+
+/* ---------- the menu bar: Back on the left, teacher login on the right ---------- */
+.topbar .backbtn[hidden] {
+  display: none;
+}
+.topbar .acct .short {
+  display: none;
+}
+@media screen and (max-width: 700px) {
+  .topbar .backbtn {
+    height: 50px;
+    min-height: 0;
+  }
+  .topbar .acct .short {
+    display: inline;
+  }
+  .topbar .acct .long {
+    display: none;
+  }
+}
+.topbar .backbtn {
+  border: 0;
+  border-right: 1px solid var(--bar-line);
+  background: none;
+  color: var(--bar-ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.topbar .backbtn:hover {
+  background: rgba(127, 127, 127, 0.22);
 }

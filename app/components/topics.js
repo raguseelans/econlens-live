@@ -32,7 +32,7 @@ export function renderTopics(ctx) {
   };
 
   app.innerHTML =
-    `<div class="dash" style="padding-top:0"><nav class="no-print"><a class="back" href="${homeHref()}">&larr; ${esc(cur.label("back_list"))}</a></nav>` +
+    `<div class="dash" style="padding-top:0">` +
     `<div class="intro"><h1>${esc(cur.label("topic_page_title"))}</h1><p>${esc(cur.label("topic_page_intro"))}</p></div>` +
     themes
       .map(

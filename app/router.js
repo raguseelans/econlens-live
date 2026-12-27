@@ -44,10 +44,3 @@ export function plannerHref(page) {
 export function homeHref() {
   return "#/";
 }
-
-export function onRouteChange(fn) {
-  window.addEventListener("hashchange", async () => {
-    await fn();
-    if (!currentRoute().sec) window.scrollTo(0, 0); // a section link scrolls to its section instead
-  });
-}

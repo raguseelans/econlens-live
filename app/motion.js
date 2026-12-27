@@ -1,21 +1,13 @@
-// Movement: the turning globe, smooth scrolling, and stories rising into view.
+// Movement: the turning globe, and the small zoom as a section opens. Scrolling is the browser's own.
 // The libraries are fetched after the page is drawn, and not at all for someone who has asked for less motion, so
 // every page works without them.
 
-const LIBS = [
-  "gsap.min.js",
-  "ScrollTrigger.min.js",
-  "lenis.min.js",
-  "three.min.js",
-  "vanta.globe.min.js",
-];
+const LIBS = ["gsap.min.js", "three.min.js", "vanta.globe.min.js"];
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ready = null;
-let lenis = null;
 let globe = null;
 let globeAt = null; // where the globe is drawn and how large, so it can be redrawn in other colours
-let effects = null; // the current page's animations, undone together
 
 const script = (name) =>
   new Promise((done, fail) => {
@@ -31,12 +23,7 @@ const script = (name) =>
 function libraries() {
   if (still()) return Promise.resolve(false);
   ready ||= Promise.all(LIBS.map(script))
-    .then(() => {
-      window.gsap.registerPlugin(window.ScrollTrigger);
-      lenis = new window.Lenis({ autoRaf: true, allowNestedScroll: true });
-      lenis.on("scroll", window.ScrollTrigger.update);
-      return true;
-    })
+    .then(() => true)
     .catch(() => false);
   return ready;
 }
@@ -57,12 +44,10 @@ export function initMotion() {
   libraries();
 }
 
-// A new page: the globe and the last page's animations are thrown away.
+// A new page: the last globe is thrown away.
 export function leavePage() {
   globe?.destroy();
   globe = globeAt = null;
-  effects?.revert();
-  effects = null;
 }
 
 export async function drawGlobe(el, options) {
@@ -93,18 +78,17 @@ export function scrollToEl(el) {
   const top = el.getBoundingClientRect().top + window.scrollY;
   const bar = document.querySelector(".topbar");
   const y = Math.max(0, top - (bar ? bar.offsetHeight : 0));
-  if (lenis) lenis.scrollTo(y);
-  else window.scrollTo(0, y);
+  window.scrollTo({ top: y, behavior: "instant" });
 }
 
-// After the page itself has jumped somewhere: hold still for a moment, so that the rest of one swipe or wheel turn
-// does not carry on through the next part.
+// After the page itself has jumped somewhere: ignore the mouse wheel and trackpad for a moment, so that the rest of
+// one swipe does not carry on through the next part.
+let release = 0;
+const hold = (e) => e.preventDefault();
 export function holdScroll(ms) {
-  if (!lenis) return;
-  lenis.resize();
-  lenis.scrollTo(window.scrollY, { immediate: true, force: true });
-  lenis.stop();
-  setTimeout(() => lenis.start(), ms);
+  clearTimeout(release);
+  window.addEventListener("wheel", hold, { passive: false });
+  release = setTimeout(() => window.removeEventListener("wheel", hold), ms);
 }
 
 export function zoomIn(el) {
@@ -117,23 +101,4 @@ export function zoomIn(el) {
       ease: "power3.out",
       clearProps: "all",
     });
-}
-
-// The stories rise into view.
-export async function animateHome(cards) {
-  if (!(await libraries()) || !cards[0]?.isConnected) return;
-  effects?.revert();
-  const { gsap } = window;
-  effects = gsap.context(() => {
-    cards.forEach((card) =>
-      gsap.from(card, {
-        y: 36,
-        opacity: 0,
-        duration: 0.55,
-        clearProps: "all",
-        scrollTrigger: { trigger: card, start: "top 92%" },
-      }),
-    );
-  });
-  window.ScrollTrigger.refresh();
 }

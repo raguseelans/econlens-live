@@ -1,7 +1,6 @@
 // The home page: search, filters and a card for each article. Cards are built from index entries only.
 import { esc, fmtDate } from "../util.js";
 import { articleHref } from "../router.js";
-import { animateHome } from "../motion.js";
 
 function statusOf(e, cur) {
   return e.relevant
@@ -25,8 +24,7 @@ function haystack(e, cur) {
 const WEEK = 7 * 24 * 3600 * 1000;
 const isNew = (e) => !!e.published && Date.now() - Date.parse(e.published) < WEEK;
 
-// Only the headline and topic show at rest, centred in the card. Hovering (or a first tap) lifts them and shows the
-// theme, source, date and two lines of summary.
+// Each card shows its headline, topic, theme, date, source and two lines of summary.
 export function cardHtml(e, cur, teacher, lead) {
   const theme = e.relevant ? cur.themeOf(e.primary) : null;
   const st = statusOf(e, cur);
@@ -44,22 +42,9 @@ export function cardHtml(e, cur, teacher, lead) {
     (tags ? `<div class="tags">${tags}</div>` : "") +
     `<h2><a href="${articleHref(e.id)}">${esc(e.headline)}</a></h2>` +
     (theme ? `<p class="ptopic">${esc(cur.topicTitle(e.primary))}</p>` : "") +
-    '<div class="more"><div>' +
-    `<p class="meta">${theme ? `<b>${esc(theme.label)}</b> ` : ""}${esc(e.source)} &middot; ${esc(fmtDate(e.published))}</p>${body}` +
-    "</div></div></article>"
+    `<p class="meta">${theme ? `<b>${esc(theme.label)}</b> &middot; ` : ""}${esc(fmtDate(e.published))} &middot; ${esc(e.source)}</p>` +
+    `${body}</article>`
   );
-}
-
-// On a touch screen there is no hover: the first tap on a card shows its details, the second opens it.
-function tapToReveal(box) {
-  let touch = false;
-  box.addEventListener("pointerdown", (e) => (touch = e.pointerType !== "mouse"));
-  box.addEventListener("click", (e) => {
-    const card = e.target.closest(".pick");
-    if (!card || !touch || e.detail === 0 || card.classList.contains("open")) return;
-    e.preventDefault();
-    box.querySelectorAll(".pick").forEach((c) => c.classList.toggle("open", c === card));
-  });
 }
 
 function renderCards(ctx) {
@@ -95,7 +80,6 @@ function renderCards(ctx) {
         .map((e, i) => cardHtml(e, cur, ctx.isTeacher(), i === 0 && list.length > 2 && !active))
         .join("")
     : '<p class="empty" style="grid-column:1/-1">No articles match. Try clearing the search or filters.</p>';
-  animateHome([...document.querySelectorAll("#cards .pick")]);
 }
 
 const options = (pairs, current, all) =>
@@ -129,7 +113,6 @@ export function renderHome(ctx) {
     '<div class="filterline no-print" id="filterline" hidden><p class="count" id="count"></p>' +
     `<button type="button" class="linkbtn" id="fclear">${esc(cur.label("clear_filters"))}</button></div>` +
     '<div class="picker" id="cards"></div></div>';
-  tapToReveal(document.getElementById("cards"));
   const status = document.getElementById("fst");
   if (status)
     status.onchange = (e) => {

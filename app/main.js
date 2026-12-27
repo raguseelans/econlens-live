@@ -1,7 +1,8 @@
 // Start-up: load the config and index, then draw whichever page the address asks for.
 import * as store from "./store.js";
 import { makeCurriculum } from "./curriculum.js";
-import { currentRoute, onRouteChange } from "./router.js";
+import { currentRoute } from "./router.js";
+import { initBack, goBack } from "./back.js";
 import { initMode } from "./theme.js";
 import { esc, focusHeading, jumpToSection } from "./util.js";
 import { renderAccount, initLogin } from "./components/chrome.js";
@@ -74,7 +75,9 @@ async function start() {
   renderMast(ctx, first, second);
   initSearch(ctx);
   initLogin(ctx);
-  onRouteChange(render);
+  document.getElementById("footer-note").textContent = `${site.name} \u00b7 ${site.tagline}`;
+  document.getElementById("backbtn").onclick = goBack;
+  initBack(store, render);
   render();
 }
 

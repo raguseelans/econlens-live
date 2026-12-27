@@ -1,5 +1,6 @@
 // Top bar buttons (light/dark, teacher login and logout) and the login dialog.
 import { toggleMode } from "../theme.js";
+import { currentRoute } from "../router.js";
 import * as planner from "../planner.js";
 import { forgetSession } from "../publish.js";
 import { loginWithPassword, loginWithWord } from "../login.js";
@@ -16,17 +17,16 @@ const LOGIN_ERRORS = {
 
 export function renderAccount(ctx) {
   const el = document.getElementById("account");
-  // The theme switch is an icon (half-filled circle); the teacher login lives in the page footer.
+  // The theme switch is an icon (half-filled circle); the teacher login sits beside it in the menu bar.
+  // Back shows on every page but the plain home page.
+  const f = ctx.store.state.filters;
+  document.getElementById("backbtn").hidden =
+    currentRoute().name === "home" && !f.theme && !f.topic;
   el.innerHTML =
     '<button class="linkbtn iconbtn" id="modebtn" type="button" aria-label="Switch between light and dark mode" title="Switch between light and dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>' +
     (ctx.store.isTeacher()
-      ? '<button class="linkbtn" id="logout" type="button">Log out of teacher view</button>'
-      : "");
-  const foot = document.getElementById("footer-account");
-  if (foot)
-    foot.innerHTML = ctx.store.isTeacher()
-      ? ""
-      : '<button class="linkbtn" id="login-open" type="button">Teacher login</button>';
+      ? '<button class="linkbtn" id="logout" type="button" aria-label="Log out of teacher view">Log out</button>'
+      : '<button class="linkbtn" id="login-open" type="button" aria-label="Teacher login"><span class="long">Teacher login</span><span class="short">Log in</span></button>');
   document.getElementById("modebtn").onclick = toggleMode;
   const out = document.getElementById("logout"),
     open = document.getElementById("login-open");
