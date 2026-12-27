@@ -3659,21 +3659,8 @@ html[data-mode="dark"] {
     color: var(--ink);
     font: 600 0.9rem var(--np-ui);
   }
-  /* wide screens read straight through: one section at a time, the next opening at the end of this one */
+  /* on a wide screen sections open as you reach them; the heading closes them again */
   @media (min-width: 900px) {
-    main:has(section.opened) section.folded:not(.opened) .foldbtn {
-      opacity: 0.45;
-    }
-    main:has(section.opened) section.folded:not(.opened) .foldbtn:hover {
-      opacity: 1;
-    }
-    /* taller than the screen, so even a short section is scrolled through before the next one opens */
-    body[data-page="article"] main section.folded.opened {
-      min-height: calc(100svh + 6rem);
-    }
-    section.folded.opened > .foldbody {
-      padding-bottom: 30svh;
-    }
     .secfoot {
       display: none;
     }

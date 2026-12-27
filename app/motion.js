@@ -1,8 +1,8 @@
-// Movement: the turning globe, and the small zoom as a section opens. Scrolling is the browser's own.
+// Movement: the turning globe. Scrolling is the browser's own.
 // The libraries are fetched after the page is drawn, and not at all for someone who has asked for less motion, so
 // every page works without them.
 
-const LIBS = ["gsap.min.js", "three.min.js", "vanta.globe.min.js"];
+const LIBS = ["three.min.js", "vanta.globe.min.js"];
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ready = null;
@@ -79,26 +79,4 @@ export function scrollToEl(el) {
   const bar = document.querySelector(".topbar");
   const y = Math.max(0, top - (bar ? bar.offsetHeight : 0));
   window.scrollTo({ top: y, behavior: "instant" });
-}
-
-// After the page itself has jumped somewhere: ignore the mouse wheel and trackpad for a moment, so that the rest of
-// one swipe does not carry on through the next part.
-let release = 0;
-const hold = (e) => e.preventDefault();
-export function holdScroll(ms) {
-  clearTimeout(release);
-  window.addEventListener("wheel", hold, { passive: false });
-  release = setTimeout(() => window.removeEventListener("wheel", hold), ms);
-}
-
-export function zoomIn(el) {
-  if (!still() && window.gsap)
-    window.gsap.from(el, {
-      scale: 0.92,
-      opacity: 0,
-      transformOrigin: "50% 0",
-      duration: 0.45,
-      ease: "power3.out",
-      clearProps: "all",
-    });
 }

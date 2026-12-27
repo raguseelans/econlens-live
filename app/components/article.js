@@ -2,7 +2,7 @@
 import { BLOCKS } from "../blocks/index.js";
 import { heroHtml, aboutHtml, mountHero } from "./hero.js";
 import { drawGlobe } from "../motion.js";
-import { readSections, isWide } from "../reader.js";
+import { readSections } from "../reader.js";
 import { articleHref, homeHref } from "../router.js";
 import { esc, jumpToSection } from "../util.js";
 
@@ -31,9 +31,9 @@ const TEASERS = {
   related: (body, ctx) => someOf(body, "ul.related a", ctx),
 };
 
-// Every section is a heading you tap to open and tap again to close: all start closed. On a phone any number can be
-// open and nothing moves unless you ask; on a wide screen, opening one closes the others. The text is all still there (and prints open). A link to a section, or a pill in the
-// contents bar, opens it.
+// Every section is a heading you tap to open and tap again to close: all start closed, and opening one leaves the
+// others as they are. The text is all still there (and prints open). A link to a section, or a pill in the contents
+// bar, opens it.
 function foldSections(app, art, ctx, parts) {
   const folds = [];
   parts.forEach(({ b }) => {
@@ -66,12 +66,7 @@ function foldSections(app, art, ctx, parts) {
       sec.classList.toggle("opened", open);
     };
     btn.onclick = () => {
-      if (body.hidden && isWide()) {
-        // opening one closes the others; the ones above shrink, so bring this one to the top
-        folds.forEach((o) => o !== f && o.set(false));
-        f.set(true);
-        sec.scrollIntoView();
-      } else f.set(body.hidden);
+      f.set(body.hidden);
       app.dispatchEvent(new Event("foldchange"));
     };
     sec.classList.add("folded");
