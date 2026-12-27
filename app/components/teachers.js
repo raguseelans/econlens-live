@@ -85,11 +85,7 @@ export function openTeachers() {
     if (!reply) return;
     const same = (n) => n.toLowerCase() === name.toLowerCase();
     // your own word has changed, so this device carries on with the new one
-    if (same(reply.owner))
-      publisher.saveSettings(
-        { url: publisher.settings().url, code: newCode },
-        publisher.remembered(),
-      );
+    if (same(reply.owner)) publisher.saveSettings({ url: publisher.settings().url, code: newCode });
     done.textContent =
       reply.login && reply.login.some(same)
         ? `Saved. ${name} can now log in with that word.`

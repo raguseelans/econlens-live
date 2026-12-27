@@ -2,6 +2,7 @@
 // Changes are kept in this browser until they are published (see publish.js), or downloaded as a review file.
 import { esc, safeUrl, fmtDate, plural } from "../util.js";
 import * as publisher from "../publish.js";
+import * as planner from "../planner.js";
 import * as drafts from "../drafts.js";
 import * as suggestions from "../suggestions.js";
 import { openEditor } from "./editor.js";
@@ -205,9 +206,8 @@ function scriptDialog({ title, body, action, onOk, again, otherCode }) {
     `<form><h2>${esc(title)}</h2>${body}` +
     (saved
       ? ""
-      : '<label>Web app address<input name="url" type="url" required autocomplete="off"></label>' +
-        '<label>Your publishing code<input name="code" type="password" required autocomplete="off"></label>' +
-        '<label class="tick"><input name="remember" type="checkbox"> Remember on this device</label>') +
+      : `<label>Web app address<input name="url" type="url" required autocomplete="off" value="${esc(publisher.device()?.url || "")}"></label>` +
+        '<label>Your publishing code<input name="code" type="password" required autocomplete="off"></label>') +
     '<p class="err" hidden></p><div class="row">' +
     (saved
       ? `<button class="linkbtn inline forget" type="button">${esc(otherCode)}</button>`
@@ -221,6 +221,7 @@ function scriptDialog({ title, body, action, onOk, again, otherCode }) {
   if (forget)
     forget.onclick = () => {
       publisher.forgetSettings();
+      planner.reset();
       dialog.close();
       again();
     };
@@ -235,7 +236,7 @@ function scriptDialog({ title, body, action, onOk, again, otherCode }) {
         err.hidden = false;
         return;
       }
-      publisher.saveSettings({ url, code: f.code.value.trim() }, f.remember.checked);
+      publisher.saveSettings({ url, code: f.code.value.trim() });
     }
     dialog.close();
     onOk();
@@ -342,6 +343,7 @@ export function renderTeacherBar(ctx, art) {
   }
   publisher.onChange(() => renderTeacherBar(ctx, art));
   publisher.resume();
+  planner.recognise();
   const changes = publisher.changes().length;
   let html = '<div class="in no-print"><div class="row"><b>Teacher view</b>';
   if (art) {
@@ -380,7 +382,7 @@ export function renderTeacherBar(ctx, art) {
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
   html += `<button class="linkbtn inline" id="syncbtn"${publisher.busy() ? " disabled" : ""}>Sync drafts</button>`;
-  html += `<button class="linkbtn inline" id="teachersbtn">${esc(cur.label("nav_teachers"))}</button>`;
+  html += `<button class="linkbtn inline" id="teachersbtn" data-owner>${esc(cur.label("nav_teachers"))}</button>`;
   html += "</div>";
   if (changes) {
     html +=

@@ -13,6 +13,15 @@ let code = null; // whose planner this is
 let changed = () => {};
 
 export const onChange = (fn) => (changed = fn);
+
+// The owner's menu items (marked data-owner) show only while the script has recognised this teacher as the owner.
+const showOwnerItems = () => document.body.classList.toggle("is-owner", loaded && !refused);
+
+// Asks the script once who this is, so that the menu can show what belongs to them.
+export function recognise() {
+  if (connected() && !loaded && !problem) refresh();
+  else showOwnerItems();
+}
 export const connected = () => !!publisher.settings();
 
 export function reset() {
@@ -23,6 +32,7 @@ export function reset() {
   problem = "";
   refused = false;
   code = null;
+  showOwnerItems();
 }
 
 // Drops the saved address and code, so that this device can be connected again with others.
@@ -66,6 +76,7 @@ export function refresh() {
       problem = reply.why;
       refused = reply.error === "owner";
     }
+    showOwnerItems();
     changed();
     if (reply.ok && Object.keys(unsent).length) refresh(); // changed again while this was on its way
   });

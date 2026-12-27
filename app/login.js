@@ -26,12 +26,15 @@ export async function loginWithPassword(password) {
   } catch (e) {
     throw e.message === "secure" ? e : new Error("wrong");
   }
+  publisher.forgetSettings(); // the password says nothing about who this is, so no one's code carries over
 }
 
-export async function loginWithWord(entered, remember) {
+export async function loginWithWord(entered) {
   // the department password typed into the wrong box still works, and still stays on this device
   try {
-    return await store.teacherLogin(entered);
+    await store.teacherLogin(entered);
+    publisher.forgetSettings();
+    return;
   } catch (e) {
     if (e.message === "secure") throw e;
   }
@@ -40,8 +43,8 @@ export async function loginWithWord(entered, remember) {
   if (!url) throw new Error("wrong");
   let reply;
   try {
-    // a device that remembers this word sends its token, which gets it through a pause that others caused
-    const token = publisher.settings()?.token;
+    // a device that has logged in by word before sends its token, which gets it through a pause that others caused
+    const token = publisher.device()?.token;
     reply = await publisher.ask(url, { action: "login", code, token });
   } catch (e) {
     throw new Error("offline");
@@ -55,5 +58,5 @@ export async function loginWithWord(entered, remember) {
   } catch (e) {
     throw new Error("stale"); // the department password has changed since this code was saved
   }
-  publisher.saveSettings({ url, code, token: reply.token }, remember);
+  publisher.saveSettings({ url, code, token: reply.token });
 }

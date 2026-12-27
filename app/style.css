@@ -4324,3 +4324,8 @@ html[data-mode="dark"] {
 .topbar .backbtn:hover {
   background: rgba(127, 127, 127, 0.22);
 }
+
+/* The owner's items: planner.js sets is-owner once the Google script has recognised them. */
+body:not(.is-owner) [data-owner]:not([aria-current]) {
+  display: none;
+}

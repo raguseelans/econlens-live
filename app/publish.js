@@ -1,10 +1,12 @@
 // Publishing from the teacher view. The changes go to the teacher's Google script, which starts the GitHub job that
-// applies and publishes them. The script address and the teacher's code are kept in this browser only.
+// applies and publishes them. The teacher's code is kept only until logout or the tab closes, never on disk, so that
+// nobody who uses the same computer later picks it up.
 import * as store from "./store.js";
 import * as drafts from "./drafts.js";
 import * as suggestions from "./suggestions.js";
 
-const SETTINGS = "econlens-publish"; // localStorage if remembered, otherwise sessionStorage
+const SETTINGS = "econlens-publish"; // sessionStorage: the address, the code and the token
+const DEVICE = "econlens-device"; // localStorage: the address and token alone, which open nothing without the code
 const PENDING = "econlens-publishing"; // the publish under way, so a reload can pick it up again
 const SYNCED = "econlens-synced"; // set once drafts have been synced from this browser
 const POLL_MS = 5000;
@@ -53,28 +55,23 @@ function write(storage, key, value) {
 }
 
 let memory = null;
-export const settings = () =>
-  memory || read(sessionStorage, SETTINGS) || read(localStorage, SETTINGS);
+export const settings = () => memory || read(sessionStorage, SETTINGS);
+export const device = () => read(localStorage, DEVICE);
 
-export const remembered = () => !!read(localStorage, SETTINGS);
-
-// On logging out: a code that was not remembered must not be left for the next person at this computer.
-export function forgetSession() {
-  memory = null;
-  write(sessionStorage, SETTINGS, null);
-}
-
-export function saveSettings(value, remember) {
+export function saveSettings(value) {
   memory = value;
   write(sessionStorage, SETTINGS, value);
-  write(localStorage, SETTINGS, remember ? value : null);
+  const { url, token = device()?.token } = value;
+  write(localStorage, DEVICE, { url, token });
 }
 
 export function forgetSettings() {
   memory = null;
   write(sessionStorage, SETTINGS, null);
-  write(localStorage, SETTINGS, null);
 }
+
+// Earlier versions could keep the code on disk. Remove any left behind.
+if (typeof window !== "undefined") write(window.localStorage, SETTINGS, null);
 
 // What differs between the teacher's unsaved decisions and drafts and the articles as loaded.
 export function changes() {

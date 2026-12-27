@@ -95,17 +95,13 @@ function pageHtml(ctx, data) {
 }
 
 // What stands in for the owner's cards when they cannot be shown: a button to connect this device, or what went
-// wrong and a way to try again, or to use another code if the script says this one is not the owner's.
+// wrong and a way to try again. A teacher the script says is not the owner sees nothing.
 function drawUnavailable(ctx, slot) {
   const { cur } = ctx,
     state = planner.state();
   const connect = !planner.connected();
-  if (!connect && !state.problem) return (slot.innerHTML = "");
-  const button = connect
-    ? "planner_connect"
-    : state.refused
-      ? "planner_other_code"
-      : "planner_retry";
+  if (state.refused || (!connect && !state.problem)) return (slot.innerHTML = "");
+  const button = connect ? "planner_connect" : "planner_retry";
   slot.innerHTML = card(
     cur.label("overview_private"),
     "",
@@ -115,9 +111,7 @@ function drawUnavailable(ctx, slot) {
   );
   slot.querySelector("#tfix").onclick = () => {
     if (connect) return connectScript(ctx);
-    if (!state.refused) return planner.refresh();
-    planner.forget();
-    ctx.render();
+    planner.refresh();
   };
 }
 

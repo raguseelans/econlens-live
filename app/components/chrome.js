@@ -2,7 +2,7 @@
 import { toggleMode } from "../theme.js";
 import { currentRoute } from "../router.js";
 import * as planner from "../planner.js";
-import { forgetSession } from "../publish.js";
+import { forgetSettings } from "../publish.js";
 import { loginWithPassword, loginWithWord } from "../login.js";
 
 const LOGIN_ERRORS = {
@@ -34,7 +34,7 @@ export function renderAccount(ctx) {
     out.onclick = () => {
       ctx.store.teacherLogout();
       planner.reset();
-      forgetSession();
+      forgetSettings();
       ctx.render();
     };
   if (open)
@@ -58,9 +58,9 @@ export function initLogin(ctx) {
     try {
       // the password box wins if both are filled, and nothing is sent
       if (password.value) await loginWithPassword(password.value);
-      else if (word.value)
-        await loginWithWord(word.value, document.getElementById("pwremember").checked);
+      else if (word.value) await loginWithWord(word.value);
       else throw new Error("empty");
+      planner.reset(); // whoever this is must be recognised afresh
       password.value = word.value = "";
       dialog.close();
       ctx.render();
