@@ -69,7 +69,9 @@ function noteHtml(cur) {
     return (
       `<span class="err">${esc(s.problem)}</span> ` +
       (s.unsaved ? `${esc(cur.label("planner_unsaved"))} ` : "") +
-      `<button type="button" class="linkbtn inline" id="tretry">${esc(cur.label("planner_retry"))}</button>`
+      (s.refused
+        ? `<button type="button" class="linkbtn inline" id="tother">${esc(cur.label("planner_other_code"))}</button>`
+        : `<button type="button" class="linkbtn inline" id="tretry">${esc(cur.label("planner_retry"))}</button>`)
     );
   if (s.saving) return esc(cur.label(s.unsaved ? "planner_saving" : "planner_loading"));
   return "";
@@ -122,6 +124,12 @@ export function renderPlanner(ctx, page) {
     note.innerHTML = noteHtml(cur);
     const retry = note.querySelector("#tretry");
     if (retry) retry.onclick = () => planner.refresh();
+    const other = note.querySelector("#tother");
+    if (other)
+      other.onclick = () => {
+        planner.forget();
+        ctx.render();
+      };
     if (!planner.state().loaded) return;
     body.innerHTML = page === "todo" ? todoHtml(cur) : projectsHtml(cur);
     if (focused) body.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();

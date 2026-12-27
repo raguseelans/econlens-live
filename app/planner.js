@@ -7,6 +7,7 @@ let unsent = {}; // changes it has not yet confirmed
 let list = null; // the projects, or null if the script cannot read them
 let loaded = false;
 let problem = "";
+let refused = false; // the script says this teacher is not the owner
 let sending = null;
 let code = null; // whose planner this is
 let changed = () => {};
@@ -20,7 +21,14 @@ export function reset() {
   list = null;
   loaded = false;
   problem = "";
+  refused = false;
   code = null;
+}
+
+// Drops the saved address and code, so that this device can be connected again with others.
+export function forget() {
+  publisher.forgetSettings();
+  reset();
 }
 
 export const state = () => ({
@@ -28,6 +36,7 @@ export const state = () => ({
   projects: list,
   loaded,
   problem,
+  refused,
   saving: !!sending,
   unsaved: Object.keys(unsent).length,
 });
@@ -53,7 +62,10 @@ export function refresh() {
       Object.keys(batch).forEach((key) => {
         if (unsent[key] === batch[key]) delete unsent[key];
       });
-    } else problem = reply.why;
+    } else {
+      problem = reply.why;
+      refused = reply.error === "owner";
+    }
     changed();
     if (reply.ok && Object.keys(unsent).length) refresh(); // changed again while this was on its way
   });

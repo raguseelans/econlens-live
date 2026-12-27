@@ -5,6 +5,7 @@ import { articleHref, currentRoute, plannerHref } from "../router.js";
 import * as planner from "../planner.js";
 import { taskRow } from "./planner-pages.js";
 import { drawGoals } from "./goals.js";
+import { connectScript } from "./teacher.js";
 import { teacherShell } from "./teacher-shell.js";
 
 const FIRST = 5; // how much of the queue shows before "Show all"
@@ -93,13 +94,41 @@ function pageHtml(ctx, data) {
   );
 }
 
-// The owner's next few to-dos and goals. Nothing shows for other teachers, or on a device not yet connected to the script.
+// What stands in for the owner's cards when they cannot be shown: a button to connect this device, or what went
+// wrong and a way to try again, or to use another code if the script says this one is not the owner's.
+function drawUnavailable(ctx, slot) {
+  const { cur } = ctx,
+    state = planner.state();
+  const connect = !planner.connected();
+  if (!connect && !state.problem) return (slot.innerHTML = "");
+  const button = connect
+    ? "planner_connect"
+    : state.refused
+      ? "planner_other_code"
+      : "planner_retry";
+  slot.innerHTML = card(
+    cur.label("overview_private"),
+    "",
+    (state.problem ? `<p class="err">${esc(state.problem)}</p>` : "") +
+      (connect ? `<p>${esc(cur.label("overview_connect_why"))}</p>` : "") +
+      `<button type="button" class="btn primary" id="tfix">${esc(cur.label(button))}</button>`,
+  );
+  slot.querySelector("#tfix").onclick = () => {
+    if (connect) return connectScript(ctx);
+    if (!state.refused) return planner.refresh();
+    planner.forget();
+    ctx.render();
+  };
+}
+
+// The owner's next few to-dos and goals.
 function ownerCards(ctx, app, data) {
   const { cur } = ctx;
   const draw = () => {
     const slot = app.querySelector("#tnext"),
       goals = app.querySelector("#tgoals");
-    if (!slot || !planner.state().loaded) return;
+    if (!slot) return;
+    if (!planner.state().loaded) return drawUnavailable(ctx, slot);
     drawGoals(cur, data, goals, card);
     const open = planner.tasks().filter(([, task]) => !task.done);
     slot.innerHTML = card(

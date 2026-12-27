@@ -1,6 +1,18 @@
 // Top bar buttons (light/dark, teacher login and logout) and the login dialog.
 import { toggleMode } from "../theme.js";
 import * as planner from "../planner.js";
+import { forgetSession } from "../publish.js";
+import { loginWithPassword, loginWithWord } from "../login.js";
+
+const LOGIN_ERRORS = {
+  empty: "Enter the department password or your memorable word.",
+  secure: "Teacher login needs a secure (https) connection.",
+  wrong: "That password or word did not work. Please check it.",
+  unset: "Your word is not set up for logging in yet. Ask for it to be saved again.",
+  stale: "The department password has changed. Ask for your word to be saved again.",
+  locked: "Too many wrong attempts. Wait an hour, or use the department password.",
+  offline: "Could not check your word. Wait a moment, or use the department password.",
+};
 
 export function renderAccount(ctx) {
   const el = document.getElementById("account");
@@ -22,6 +34,7 @@ export function renderAccount(ctx) {
     out.onclick = () => {
       ctx.store.teacherLogout();
       planner.reset();
+      forgetSession();
       ctx.render();
     };
   if (open)
@@ -38,17 +51,24 @@ export function initLogin(ctx) {
   document.getElementById("loginform").onsubmit = async (e) => {
     e.preventDefault();
     err.hidden = true;
+    const password = document.getElementById("pw"),
+      word = document.getElementById("word"),
+      button = e.target.querySelector('[type="submit"]');
+    button.disabled = true;
     try {
-      await ctx.store.teacherLogin(document.getElementById("pw").value);
-      document.getElementById("pw").value = "";
+      // the password box wins if both are filled, and nothing is sent
+      if (password.value) await loginWithPassword(password.value);
+      else if (word.value)
+        await loginWithWord(word.value, document.getElementById("pwremember").checked);
+      else throw new Error("empty");
+      password.value = word.value = "";
       dialog.close();
       ctx.render();
     } catch (ex) {
-      err.textContent =
-        ex && ex.message === "secure"
-          ? "Teacher login needs a secure (https) connection."
-          : "That password did not work. Please try again.";
+      err.textContent = LOGIN_ERRORS[ex && ex.message] || LOGIN_ERRORS.wrong;
       err.hidden = false;
+    } finally {
+      button.disabled = false;
     }
   };
 }

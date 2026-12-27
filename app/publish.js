@@ -56,6 +56,14 @@ let memory = null;
 export const settings = () =>
   memory || read(sessionStorage, SETTINGS) || read(localStorage, SETTINGS);
 
+export const remembered = () => !!read(localStorage, SETTINGS);
+
+// On logging out: a code that was not remembered must not be left for the next person at this computer.
+export function forgetSession() {
+  memory = null;
+  write(sessionStorage, SETTINGS, null);
+}
+
 export function saveSettings(value, remember) {
   memory = value;
   write(sessionStorage, SETTINGS, value);
@@ -104,15 +112,19 @@ export function batches(list, limit = BATCH_CHARS) {
   }, []);
 }
 
-async function call(body) {
-  const { url, code } = settings();
+export async function ask(url, body) {
   // A plain-text body keeps this a "simple" request: Apps Script cannot answer a preflight.
   const response = await fetch(url, {
     method: "POST",
-    body: JSON.stringify({ ...body, code }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(60000),
   });
   return response.json();
+}
+
+function call(body) {
+  const { url, code, token } = settings();
+  return ask(url, { ...body, code, token });
 }
 
 // The owner's requests about who may publish. Returns the script's answer, or one saying why there is none.
@@ -127,6 +139,7 @@ export async function manage(request) {
     };
     return {
       ok: false,
+      error: reply.error,
       why:
         why[reply.error] || ERRORS[reply.error] || reply.detail || "The script could not do that.",
     };

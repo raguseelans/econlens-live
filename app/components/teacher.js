@@ -197,7 +197,7 @@ function changeLines(ctx) {
 
 // Confirm before anything is sent; the first time on a device it also asks for the script address and code.
 // A dialog for something that goes to the Google script, asking for its address and the teacher's code the first time.
-function scriptDialog({ title, body, action, onOk, again }) {
+function scriptDialog({ title, body, action, onOk, again, otherCode }) {
   const saved = publisher.settings();
   const dialog = document.createElement("dialog");
   dialog.className = "publish no-print";
@@ -209,7 +209,9 @@ function scriptDialog({ title, body, action, onOk, again }) {
         '<label>Your publishing code<input name="code" type="password" required autocomplete="off"></label>' +
         '<label class="tick"><input name="remember" type="checkbox"> Remember on this device</label>') +
     '<p class="err" hidden></p><div class="row">' +
-    (saved ? '<button class="linkbtn inline forget" type="button">Use another code</button>' : "") +
+    (saved
+      ? `<button class="linkbtn inline forget" type="button">${esc(otherCode)}</button>`
+      : "") +
     '<button class="btn cancel" type="button">Cancel</button>' +
     `<button class="btn primary" type="submit">${esc(action)}</button></div></form>`;
   document.body.appendChild(dialog);
@@ -264,6 +266,7 @@ async function confirmPublish(ctx) {
       ? `<label class="tick"><input type="checkbox" required> I have checked these figures, which were not found in the source: ${esc([...new Set(figures)].join(", "))}</label>`
       : "");
   const dialog = scriptDialog({
+    otherCode: ctx.cur.label("planner_other_code"),
     title: "Publish",
     body,
     action: "Publish now",
@@ -280,6 +283,7 @@ async function syncDrafts(ctx) {
 export function askForTeachers(ctx) {
   if (publisher.settings()) return openTeachers();
   scriptDialog({
+    otherCode: ctx.cur.label("planner_other_code"),
     title: ctx.cur.label("nav_teachers"),
     body: "<p>Choose who can publish changes.</p>",
     action: "Continue",
@@ -291,6 +295,7 @@ export function askForTeachers(ctx) {
 function askToSync(ctx) {
   if (publisher.settings()) return syncDrafts(ctx);
   scriptDialog({
+    otherCode: ctx.cur.label("planner_other_code"),
     title: "Sync drafts",
     body: "<p>Brings your unpublished drafts together across your devices.</p>",
     action: "Sync",
@@ -302,6 +307,7 @@ function askToSync(ctx) {
 // Asks for the script's address and code on a device that has not got them yet, then draws the page again.
 export function connectScript(ctx) {
   scriptDialog({
+    otherCode: ctx.cur.label("planner_other_code"),
     title: ctx.cur.label("planner_connect"),
     body: `<p>${esc(ctx.cur.label("planner_connect_why"))}</p>`,
     action: "Continue",

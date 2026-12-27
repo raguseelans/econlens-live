@@ -43,6 +43,11 @@ export async function init() {
 export const isTeacher = () => !!state.teacherKey;
 
 // ---------------------------------------------------------------- teacher session
+// Throws unless this is the department password of the published site.
+export async function checkPassword(password) {
+  await deriveKey(password, await getJson("teacher/key.json"));
+}
+
 export async function teacherLogin(password) {
   const info = await getJson("teacher/key.json");
   const key = await deriveKey(password, info);
