@@ -4,6 +4,7 @@ import { esc, fmtDate } from "../util.js";
 import { articleHref, currentRoute, plannerHref } from "../router.js";
 import * as planner from "../planner.js";
 import { taskRow } from "./planner-pages.js";
+import { drawGoals } from "./goals.js";
 import { teacherShell } from "./teacher-shell.js";
 
 const FIRST = 5; // how much of the queue shows before "Show all"
@@ -77,6 +78,7 @@ function pageHtml(ctx, data) {
     ) +
     `<h2>${esc(cur.label("overview_progress"))}</h2>` +
     `<div class="tstats">${stats.map(([n, l]) => `<div class="tcard"><b>${esc(String(n))}</b><span>${esc(l)}</span></div>`).join("")}</div>` +
+    '<div id="tgoals"></div>' +
     card(
       cur.label("overview_status"),
       cur.label("overview_as_published"),
@@ -91,12 +93,14 @@ function pageHtml(ctx, data) {
   );
 }
 
-// The owner's next few to-dos. Nothing shows for other teachers, or on a device not yet connected to the script.
-function nextTasks(ctx, app) {
+// The owner's next few to-dos and goals. Nothing shows for other teachers, or on a device not yet connected to the script.
+function ownerCards(ctx, app, data) {
   const { cur } = ctx;
   const draw = () => {
-    const slot = app.querySelector("#tnext");
+    const slot = app.querySelector("#tnext"),
+      goals = app.querySelector("#tgoals");
     if (!slot || !planner.state().loaded) return;
+    drawGoals(cur, data, goals, card);
     const open = planner.tasks().filter(([, task]) => !task.done);
     slot.innerHTML = card(
       cur.label("overview_tasks"),
@@ -149,7 +153,7 @@ export async function renderBoard(ctx) {
   if (route.name !== "teacher" || route.page) return; // the reader moved on while it loaded
 
   teacherShell(ctx, app, "teacher", "tmain", pageHtml(ctx, data));
-  nextTasks(ctx, app);
+  ownerCards(ctx, app, data);
   app.querySelectorAll("[data-set]").forEach((b) => {
     b.onclick = () => {
       store.setReview(b.dataset.id, { status: b.dataset.set });

@@ -1510,6 +1510,7 @@ dialog.editor .teachers li {
   }
   .tqueue li.ttask label,
   .tshell select,
+  .tgoal input,
   .tadd input {
     min-height: 44px;
   }
@@ -4262,4 +4263,49 @@ html[data-mode="dark"] {
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
+}
+
+/* Goals on the overview. */
+.tgoal {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.tgoal > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+.tgoal b,
+.tgoal small {
+  display: block;
+}
+.tgoal small,
+.tgoal label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.tgoal input {
+  width: 6rem;
+  margin-left: 0.3rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.tmeter {
+  height: 9px;
+  margin-top: 0.5rem;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.tmeter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
 }
