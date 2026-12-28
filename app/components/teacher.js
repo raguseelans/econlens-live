@@ -101,6 +101,19 @@ function pieces(field, value) {
       ...value.items.map((p) => `${p.label}: ${p.text}`),
     ];
   if (field === "key_terms") return value.map((t) => `${t.term}: ${t.definition}`);
+  if (field === "questions")
+    return value.map((q) =>
+      [
+        `${q.id}: ${q.prompt}`,
+        ...(q.options || []).map(
+          (o) => `${o.key}. ${o.text}${o.key === q.answer_key ? " (correct)" : ""}`,
+        ),
+        q.explanation,
+        ...((q.answer_guide || {}).rows || []).map((r) => `${r.skill}: ${r.points.join(" ")}`),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
   if (field !== "chain") return value;
   return value.map((s) =>
     [
@@ -122,6 +135,7 @@ function partName(ctx, field, value) {
     chain: "chain_heading",
     key_terms: "terms_heading",
     concepts: "concepts_heading",
+    questions: "practice_heading",
   }[field];
   return heading ? ctx.cur.label(heading) : value.title || "Points";
 }
@@ -378,6 +392,9 @@ export function renderTeacherBar(ctx, art) {
       (art.summary ? '<button class="btn" data-edit="summary">Edit summary</button>' : "") +
       (art.visuals ? '<button class="btn" data-edit="points">Edit viewpoints</button>' : "") +
       (art.theory ? '<button class="btn" data-edit="chain">Edit chain</button>' : "") +
+      (drafts.get(art.id, "questions")
+        ? '<button class="btn" id="undoqs">Undo new questions</button>'
+        : "") +
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
@@ -429,6 +446,12 @@ export function renderTeacherBar(ctx, art) {
     ha = document.getElementById("hand-a");
   if (hq) hq.onclick = () => printHandout(art, cur, false);
   if (ha) ha.onclick = () => printHandout(art, cur, true);
+  const undo = document.getElementById("undoqs");
+  if (undo)
+    undo.onclick = () => {
+      drafts.discard(art.id, "questions"); // the suggestion then shows again
+      ctx.render();
+    };
   bar.querySelectorAll("[data-edit]").forEach((b) => {
     b.onclick = () => openEditor(ctx, art.id, b.dataset.edit);
   });

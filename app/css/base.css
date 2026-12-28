@@ -642,6 +642,11 @@ dialog.publish ins,
   margin: 0.3rem 0;
   text-decoration-thickness: 1px;
 }
+/* A practice question and its answers come as several lines. */
+.suggestion del,
+.suggestion ins {
+  white-space: pre-line;
+}
 dialog.publish del,
 .suggestion del {
   color: var(--muted);

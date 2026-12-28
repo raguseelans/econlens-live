@@ -41,11 +41,15 @@ export function reject(id, s) {
   save();
 }
 
-// The removals to publish. A used suggestion goes only while its draft is still going to be published.
+// The removals to publish. A used suggestion goes only while its draft is still going to be published, and needs no
+// removal of its own if it is published unchanged: applying it drops it. That keeps each publish small.
 export const changes = () =>
   Object.entries(marks).flatMap(([key, m]) => {
     const [article, field] = key.split("|");
-    if (m.how === "used" && !drafts.get(article, field)) return [];
+    if (m.how === "used") {
+      const draft = drafts.get(article, field);
+      if (!draft || drafts.same(draft.after, m.after)) return [];
+    }
     return [{ article, field: "suggestion", before: { field, after: m.after }, after: null }];
   });
 

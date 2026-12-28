@@ -12,6 +12,13 @@ export function strings(field, value) {
   if (field === "chain") return value.map((s) => s.text);
   if (field === "points") return value.items.map((p) => p.text);
   if (field === "key_terms") return value.map((t) => t.definition);
+  // Wrong options are meant to hold wrong figures, so only the right one is read.
+  if (field === "questions")
+    return value.flatMap((q) => [
+      q.prompt,
+      ...(q.options || []).filter((o) => o.key === q.answer_key).map((o) => o.text),
+      ...((q.answer_guide || {}).rows || []).flatMap((r) => r.points),
+    ]);
   return value;
 }
 

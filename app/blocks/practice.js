@@ -155,8 +155,12 @@ export default {
     const cur = ctx.cur,
       teacher = ctx.isTeacher();
     // Saved on this device only, and never for a teacher (their article ids can include unpublished ones).
-    const saved = teacher ? {} : loadProgress(art.id);
+    // Question ids are reused, so what was saved against an earlier set of questions is dropped.
+    const asked = (art.questions || []).map((q) => q.prompt).join("\n");
+    const stored = teacher ? {} : loadProgress(art.id);
+    const saved = stored.asked === asked ? stored : {};
     const mem = {
+      asked,
       drafts: saved.drafts || {},
       ticks: saved.ticks || {},
       paper: saved.paper || {},
