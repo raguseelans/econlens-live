@@ -16,8 +16,7 @@ function sectionHtml(s, cur) {
 function exampleHtml(e, cur) {
   const sources = e.sources
     .map(
-      (s) =>
-        `<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.name)}</a>`,
+      (s) => `<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.name)}</a>`,
     )
     .join(", ");
   return (
