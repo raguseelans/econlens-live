@@ -80,6 +80,13 @@ export async function loadDashboard() {
 }
 
 // ---------------------------------------------------------------- reading
+let theory = null; // the approved theory pages, loaded when one is first opened
+
+export async function loadTheory(id) {
+  if (!theory) theory = await getJson("content/theory.json");
+  return Object.hasOwn(theory.pages, id) ? theory.pages[id] : null;
+}
+
 export function entries() {
   const list = isTeacher() ? state.teacherIndex.articles : state.index.articles;
   if (!isTeacher()) return list; // unpublished review changes are for the teacher's own view only

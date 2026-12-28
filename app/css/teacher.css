@@ -1,0 +1,336 @@
+/* EconLens. The teacher view: its menu bar, overview, planner, records and editors.
+   The files load in the order base, home, article, teacher, shared (see index.html). */
+.btn.bad {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+dialog.editor label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-top: 0.6rem;
+}
+dialog.editor input,
+dialog.editor select {
+  font: inherit;
+  font-size: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.3rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+dialog.editor fieldset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0.8rem 0;
+  padding: 0.4rem 0.75rem 0.75rem;
+  min-width: 0;
+}
+dialog.editor legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+dialog.editor .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+dialog.editor textarea {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0.3rem 0;
+  background: var(--bg);
+  color: var(--ink);
+  resize: vertical;
+}
+dialog.editor .row {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+}
+dialog.editor details {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+dialog.editor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+dialog.editor .teachers li {
+  margin: 0.4rem 0;
+}
+@media (pointer: coarse) {
+  .tqueue li.ttask label,
+  .tshell select,
+  .tgoal input,
+  .tadd input {
+    min-height: 44px;
+  }
+}
+.records .rec-warn {
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  padding: 0.6rem 0.8rem;
+}
+.rec-entry b {
+  display: block;
+  margin-top: 0.3rem;
+  font: 700 1.25rem/1.2 var(--np-head);
+}
+.rec-entry:hover b,
+.rec-entry:focus-visible b {
+  color: var(--accent);
+}
+.rec-entry small {
+  color: var(--muted);
+  font: 500 0.82rem var(--np-ui);
+}
+.rec-history li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.2rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-history time {
+  color: var(--rust);
+  font: 700 0.95rem var(--np-head);
+}
+.rec-history small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.rec-step h3 {
+  font-size: 1.2rem;
+}
+.rec-lost {
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  padding: 0 0.4rem;
+}
+.rec-step dl {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0.5rem 0;
+}
+.rec-step dt {
+  color: var(--muted);
+  font-family: var(--np-ui);
+  font-size: 0.85rem;
+}
+.rec-step dd {
+  margin: 0;
+}
+.rec-change del {
+  background: var(--bad-soft);
+}
+.rec-change ins {
+  background: var(--good-soft);
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .rec-history li,
+  .rec-step dl {
+    grid-template-columns: 1fr;
+  }
+}
+/* The teacher section: a side menu and the overview's cards. */
+.tshell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem max(1.25rem, env(safe-area-inset-right, 0px)) 3rem
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  font-family: var(--sans);
+}
+.tside {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 2px;
+}
+.tside a,
+.tside button {
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tmain h2 {
+  margin: 1.2rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.tshell .tcard {
+  min-width: 0;
+  margin: 0 0 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tcard header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.tcard header span,
+.tnote,
+.tqueue small,
+.tstats span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.tqueue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tqueue li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.tqueue li > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.tqueue b,
+.tqueue small {
+  display: block;
+}
+.tbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tbtns a.btn {
+  text-decoration: none;
+}
+.tstats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.tsplit {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tsplit .pending {
+  background: var(--warn-ink);
+}
+.tcov {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 6px;
+}
+.tcov > b {
+  flex: none;
+  width: 4.5rem;
+  font-size: 0.82rem;
+}
+.tcov > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.tcell {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  cursor: pointer;
+}
+.tcell.l1 {
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+.tcell.l2 {
+  background: color-mix(in srgb, var(--accent) 65%, var(--surface));
+}
+@media (max-width: 800px) {
+  .tshell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .tside {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .tside p {
+    display: none;
+  }
+  .tstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tqueue li.ttask {
+  flex-wrap: nowrap;
+}
+.tqueue li.ttask label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ttask input:checked + span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.tshell select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.tgoal b,
+.tgoal small {
+  display: block;
+}
+.tmeter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+/* The owner's items: planner.js sets is-owner once the Google script has recognised them. */
+body:not(.is-owner) [data-owner]:not([aria-current]) {
+  display: none;
+}

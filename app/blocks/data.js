@@ -5,7 +5,7 @@ import { trendChart, trendLegend, trendSeries, trendTakeaway } from "../charts/t
 import { barData, trendData } from "../charts/table.js";
 import { shareBlock, barsBlock, pointsBlock } from "../charts/parts.js";
 
-// Each chart is drawn twice, a wide version and a phone version; CSS shows one (see .chart-wrap in style.css).
+// Each chart is drawn twice, a wide version and a phone version; CSS shows one (see .chart-wrap in css/article.css).
 // Drawing for the real width keeps the text readable, so the chart never has to scroll sideways.
 const takeaway = (text) => (text ? `<p class="chart-takeaway">${esc(text)}</p>` : "");
 const both = (draw) =>

@@ -10,6 +10,7 @@ import { renderTeacherBar } from "./components/teacher.js";
 import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
 import { renderTopics } from "./components/topics.js";
+import { renderTheoryPage } from "./components/theorypage.js";
 import { renderDigest } from "./components/digest.js";
 import { renderRecords } from "./components/records.js";
 import { renderBoard } from "./components/overview.js";
@@ -46,7 +47,8 @@ async function render(force) {
   if (route.name === "article") {
     await renderArticle(ctx, route.id);
     shown = route.id;
-  } else if (route.name === "topics") renderTopics(ctx);
+  } else if (route.name === "theory") await renderTheoryPage(ctx, route.id);
+  else if (route.name === "topics") renderTopics(ctx);
   else if (route.name === "digest") renderDigest(ctx);
   else if (route.name === "teacher" && route.page) renderPlanner(ctx, route.page);
   else if (route.name === "teacher") await renderBoard(ctx);

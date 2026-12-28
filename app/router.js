@@ -1,4 +1,4 @@
-// Hash routes: "#/" is the home page (the article list), "#/a/<id>" is an article, "#/topics" browses by topic.
+// Hash routes: "#/" is the home page (the article list), "#/a/<id>" is an article, "#/topics" browses by topic, "#/t/<concept>" is a theory page.
 // Any other address falls back to the home page.
 
 export function currentRoute() {
@@ -6,6 +6,8 @@ export function currentRoute() {
   const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+))?$/.exec(location.hash);
   if (art)
     return { name: "article", id: decodeURIComponent(art[1]), ...(art[2] ? { sec: art[2] } : {}) };
+  const theory = /^#\/t\/([a-z0-9-]+)$/.exec(location.hash);
+  if (theory) return { name: "theory", id: theory[1] };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
   // "#/teacher" is the teacher overview; "#/teacher/todo" and "#/teacher/projects" are the owner's planner.
   const teach = /^#\/teacher(?:\/(todo|projects))?\/?$/.exec(location.hash);
