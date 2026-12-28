@@ -72,15 +72,19 @@ function labourShift(L, id) {
   );
 }
 
-// ---------------------------------------------------------------- a minimum wage in a competitive labour market
-function minimumWage(L) {
+// ---------------------------------------------------------------- a wage floor: a legal minimum, or a wage a union wins
+const MIN_WAGE = { name: "Wmin", c1: "dg_lw_1", c2: "dg_lw_2", note: "dg_unemployment" };
+const UNION_WAGE = { name: "Wu", c1: "dg_union_1", c2: "dg_union_2", note: "dg_unemployment" };
+const MIN_MPS = { name: "Wmin", c: ["dg_mpsw_0", "dg_mpsw_1", "dg_mpsw_2"] };
+const UNION_MPS = { name: "Wu", c: ["dg_mpsw_0", "dg_unionmps_1", "dg_unionmps_2"] };
+function minimumWage(L, w = MIN_WAGE) {
   const D = D0(),
     S = S0(),
     e = meet(D, S),
     wmin = 64;
   const ld = xAt(D, wmin),
     ls = xAt(S, wmin);
-  const nm = { P1: "W1", Pc: "Wmin", Ld: "Ld", Ls: "Ls" };
+  const nm = { P1: "W1", Pc: w.name, Ld: "Ld", Ls: "Ls" };
   return done(
     L,
     "dg_kind_labour",
@@ -98,11 +102,11 @@ function minimumWage(L) {
       ],
       guides: [
         { at: e, toX: sym("L", 1), toY: sym("W", 1), stage: 0 },
-        { at: at(ld, wmin), toX: sym("L", "d"), toY: T("Wmin"), stage: 2 },
+        { at: at(ld, wmin), toX: sym("L", "d"), toY: T(w.name), stage: 2 },
         { at: at(ls, wmin), toX: sym("L", "s"), stage: 2 },
       ],
       arrows: [{ from: at(ld, wmin), to: at(ls, wmin), double: true, stage: 2 }],
-      notes: [{ at: at((ld + ls) / 2, wmin + 5), sym: T(L("dg_unemployment")), stage: 2 }],
+      notes: [{ at: at((ld + ls) / 2, wmin + 5), sym: T(L(w.note)), stage: 2 }],
       facts: { p1: e.y, p2: wmin, q1: e.x, q2: ld },
       claims: { price: "up", quantity: "down" },
       checks: [
@@ -119,8 +123,8 @@ function minimumWage(L) {
       ],
       captions: [
         L("dg_start_labour", { ...nm, A: "DL", B: "SL", Q1: "L1" }),
-        L("dg_lw_1", nm),
-        L("dg_lw_2", nm),
+        L(w.c1, nm),
+        L(w.c2, nm),
       ],
     },
     nm,
@@ -179,13 +183,13 @@ function monopsony(L) {
 }
 
 // A minimum wage between the monopsony wage and the competitive wage raises both wages and employment.
-function monopsonyMinimumWage(L) {
+function monopsonyMinimumWage(L, w = MIN_MPS) {
   const ec = meet(MRP, SL);
   const em = meet(MRP, MCL);
   const w2 = yAt(SL, em.x);
   const wn = 44;
   const l3 = xAt(SL, wn); // where the minimum wage meets supply
-  const nm = { W1: "W1", W2: "W2", Wn: "Wmin", L2: "L2", L3: "L3" };
+  const nm = { W1: "W1", W2: "W2", Wn: w.name, L2: "L2", L3: "L3" };
   return done(
     L,
     "dg_kind_labour",
@@ -205,7 +209,7 @@ function monopsonyMinimumWage(L) {
       guides: [
         { at: em, toX: sym("L", 2), stage: 0 },
         { at: at(em.x, w2), toY: sym("W", 2), stage: 0 },
-        { at: at(l3, wn), toX: sym("L", 3), toY: T("Wmin"), stage: 2 },
+        { at: at(l3, wn), toX: sym("L", 3), toY: T(w.name), stage: 2 },
         { at: ec, toY: sym("W", 1), nudgeY: -7, stage: 0 },
       ],
       facts: { p1: w2, p2: wn, q1: em.x, q2: l3 },
@@ -227,7 +231,7 @@ function monopsonyMinimumWage(L) {
           b: 1,
         },
       ],
-      captions: [L("dg_mpsw_0", nm), L("dg_mpsw_1", nm), L("dg_mpsw_2", nm)],
+      captions: w.c.map((k) => L(k, nm)),
     },
     nm,
   );
@@ -235,7 +239,9 @@ function monopsonyMinimumWage(L) {
 
 export const LABOUR_SCENARIOS = {
   ...Object.fromEntries(Object.keys(SHIFTS).map((id) => [id, (L) => labourShift(L, id)])),
-  "labour.minimum_wage": minimumWage,
+  "labour.minimum_wage": (L) => minimumWage(L),
+  "labour.union_competitive": (L) => minimumWage(L, UNION_WAGE),
   "labour.monopsony": monopsony,
-  "labour.monopsony_minimum_wage": monopsonyMinimumWage,
+  "labour.monopsony_minimum_wage": (L) => monopsonyMinimumWage(L),
+  "labour.union_monopsony": (L) => monopsonyMinimumWage(L, UNION_MPS),
 };

@@ -30,6 +30,7 @@ import { DEV_SCENARIOS } from "./dev.js";
 import { EXTRA_SCENARIOS } from "./extra.js";
 import { MULTI_SCENARIOS } from "./multi.js";
 import { PHILLIPS_SCENARIOS } from "./phillips.js";
+import { POLICY_SCENARIOS } from "./policy.js";
 import { ECON_SCENARIOS } from "./econ.js";
 
 // ---------------------------------------------------------------- supply and demand: one curve shifts
@@ -807,6 +808,7 @@ export const SCENARIOS = {
   ...MULTI_SCENARIOS,
   ...PHILLIPS_SCENARIOS,
   ...ECON_SCENARIOS,
+  ...POLICY_SCENARIOS,
 };
 
 export function buildFigure(id, L) {

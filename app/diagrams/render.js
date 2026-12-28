@@ -209,6 +209,9 @@ export function flowSvg(fig, uid) {
   s += `<defs><marker id="dga-${uid}" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="dg-ah"/></marker></defs>`;
   fig.nodes.forEach((n) => {
     s += `<g class="dgel${gone(n)}"${data(n.stage, "", n.gone)}><rect class="dg-node" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8"/>`;
+    // a box picked out at a later step, such as the outcome of a game
+    if (n.mark !== undefined)
+      s += `<rect class="dgel dg-mark${n.mark > last ? " hide" : ""}"${data(n.mark)} x="${n.x + 3}" y="${n.y + 3}" width="${n.w - 6}" height="${n.h - 6}" rx="6"/>`;
     n.lines.forEach((t, i) => {
       s += `<text class="dg-name" x="${n.x + n.w / 2}" y="${nodeLineY(n, i)}" text-anchor="middle">${esc(t)}</text>`;
     });
