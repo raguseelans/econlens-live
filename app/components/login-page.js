@@ -1,5 +1,4 @@
 // The teacher login: a page of its own at "#/login", with the two ways in explained beside the boxes.
-import { esc } from "../util.js";
 import { currentRoute, homeHref } from "../router.js";
 import * as planner from "../planner.js";
 import { loginWithPassword, loginWithWord } from "../login.js";

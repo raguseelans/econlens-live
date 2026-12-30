@@ -91,7 +91,9 @@ export function renderPlanner(ctx, page) {
 
   if (!planner.connected()) {
     teacherShell(
+      ctx,
       app,
+      page,
       "tmain",
       `${heading}<p>${esc(cur.label("planner_connect_why"))}</p>` +
         `<button type="button" class="btn primary" id="tconnect">${esc(cur.label("planner_connect"))}</button>`,
@@ -107,7 +109,9 @@ export function renderPlanner(ctx, page) {
         `<button class="btn primary" type="submit">${esc(cur.label("planner_add"))}</button></form>`
       : "";
   teacherShell(
+    ctx,
     app,
+    page,
     "tmain",
     `${heading}${form}<p class="tnote" id="tstate" role="status"></p><div id="tbody"></div>`,
   );

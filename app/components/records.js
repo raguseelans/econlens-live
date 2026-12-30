@@ -116,7 +116,7 @@ export async function renderRecords(ctx, id) {
   ctx.renderTeacherBar(null);
   document.title = `${cur.label("nav_records")} | ${cur.config.site.name}`;
   const wrap = (html) => {
-    if (store.isTeacher()) teacherShell(app, "records", html);
+    if (store.isTeacher()) teacherShell(ctx, app, "records", "records", html);
     else app.innerHTML = `<div class="dash records">${html}</div>`;
   };
 

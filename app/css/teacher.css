@@ -149,13 +149,35 @@ dialog.editor .teachers li {
     grid-template-columns: 1fr;
   }
 }
-/* The teacher section: the overview's cards. */
+/* The teacher section: a side menu and the overview's cards. */
 .tshell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.5rem;
   max-width: 1120px;
   margin: 0 auto;
   padding: 1.25rem max(1.25rem, env(safe-area-inset-right, 0px)) 3rem
     max(1.25rem, env(safe-area-inset-left, 0px));
   font-family: var(--sans);
+}
+.tside {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 2px;
+}
+.tside a,
+.tside button {
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .tmain h2 {
   margin: 1.2rem 0 0.6rem;
@@ -260,6 +282,17 @@ dialog.editor .teachers li {
   background: color-mix(in srgb, var(--accent) 65%, var(--surface));
 }
 @media (max-width: 800px) {
+  .tshell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .tside {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .tside p {
+    display: none;
+  }
   .tstats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -297,29 +330,12 @@ dialog.editor .teachers li {
   height: 100%;
   background: var(--accent);
 }
-/* The owner's items: planner.js sets is-owner once the Google script has recognised them. */
-body:not(.is-owner) [data-owner]:not([aria-current]) {
+/* The owner's items: planner.js sets not-owner once the Google script says this teacher is someone else. */
+body.not-owner [data-owner]:not([aria-current]) {
   display: none;
 }
 
-/* the teacher's menu bar */
-.topbar:has(.teachernav) {
-  border-bottom: 3px solid var(--rust);
-}
-.sitenav.teachernav button {
-  display: inline-flex;
-  align-items: center;
-  padding-inline: clamp(0.65rem, 0.8vw, 1.1rem);
-  border: 0;
-  background: none;
-  color: var(--nb-ink);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.sitenav.teachernav .viewsite {
-  opacity: 0.8;
-}
+/* the login link in the menu bar */
 .topbar .acct a.linkbtn {
   display: inline-flex;
   align-items: center;

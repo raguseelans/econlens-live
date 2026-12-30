@@ -14,8 +14,11 @@ let changed = () => {};
 
 export const onChange = (fn) => (changed = fn);
 
-// The owner's menu items (marked data-owner) show only while the script has recognised this teacher as the owner.
-const showOwnerItems = () => document.body.classList.toggle("is-owner", loaded && !refused);
+// The owner's menu items (marked data-owner) are listed until there is reason to think this is someone else: the
+// script has said so, or has been asked and not yet answered. A device with no script connected lists them, and
+// opening one asks to connect. The script itself refuses anyone but the owner.
+const showOwnerItems = () =>
+  document.body.classList.toggle("not-owner", refused || (connected() && !loaded && !problem));
 
 // Asks the script once who this is, so that the menu can show what belongs to them.
 export function recognise() {

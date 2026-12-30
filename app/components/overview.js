@@ -174,7 +174,7 @@ export async function renderBoard(ctx) {
   const route = currentRoute();
   if (route.name !== "teacher" || route.page) return; // the reader moved on while it loaded
 
-  teacherShell(app, "tmain", pageHtml(ctx, data));
+  teacherShell(ctx, app, "teacher", "tmain", pageHtml(ctx, data));
   ownerCards(ctx, app, data);
   app.querySelectorAll("[data-set]").forEach((b) => {
     b.onclick = () => {
