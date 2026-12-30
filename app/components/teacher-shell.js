@@ -14,6 +14,7 @@ export function teacherShell(ctx, app, current, className, html) {
     `<p>${esc(cur.label("nav_group_content"))}</p>` +
     link("records", recordsHref(), "nav_records") +
     `<p data-owner>${esc(cur.label("nav_group_manage"))}</p>` +
+    link("stories", plannerHref("stories"), "nav_stories", " data-owner") +
     link("projects", plannerHref("projects"), "nav_projects", " data-owner") +
     link("todo", plannerHref("todo"), "nav_todo", " data-owner") +
     `<button type="button" id="tside-teachers" data-owner>${esc(cur.label("nav_teachers"))}</button>` +

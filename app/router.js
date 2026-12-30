@@ -12,8 +12,8 @@ export function currentRoute() {
   // "#/login" is the teacher login; "#/login/records/<id>" goes on to that teacher page afterwards.
   const login = /^#\/login(?:\/((?:teacher|records)(?:\/[^/]+)?))?\/?$/.exec(location.hash);
   if (login) return { name: "login", ...(login[1] ? { next: "#/" + login[1] } : {}) };
-  // "#/teacher" is the teacher overview; "#/teacher/todo" and "#/teacher/projects" are the owner's planner.
-  const teach = /^#\/teacher(?:\/(todo|projects))?\/?$/.exec(location.hash);
+  // "#/teacher" is the teacher overview; "#/teacher/todo", "#/teacher/projects" and "#/teacher/stories" are the owner's.
+  const teach = /^#\/teacher(?:\/(todo|projects|stories))?\/?$/.exec(location.hash);
   if (teach) return { name: "teacher", ...(teach[1] ? { page: teach[1] } : {}) };
   if (/^#\/digest\/?$/.test(location.hash)) return { name: "digest" };
   // "#/records" lists the article records (teachers only); "#/records/<id>" is one article's.

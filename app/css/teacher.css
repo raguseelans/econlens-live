@@ -478,3 +478,30 @@ body.not-owner [data-owner]:not([aria-current]) {
     min-height: 44px;
   }
 }
+
+/* Add a story: the stages it goes through */
+.tsteps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tsteps li {
+  flex: 1 1 8rem;
+  border-top: 4px solid var(--line);
+  padding-top: 6px;
+  color: var(--muted);
+}
+.tsteps li.done {
+  border-color: var(--accent);
+  color: inherit;
+}
+.tsteps li.now {
+  border-color: var(--accent);
+  color: inherit;
+  font-weight: 700;
+}
+.story-url {
+  overflow-wrap: anywhere;
+}
