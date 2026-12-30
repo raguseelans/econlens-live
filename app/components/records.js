@@ -1,7 +1,7 @@
 // The article records page (teachers only): a list of every article, and for each one its history and
 // the steps that made it. It draws the blocks it is given and knows nothing about what they mean.
 import { esc, fmtDate } from "../util.js";
-import { articleHref, currentRoute, recordsHref } from "../router.js";
+import { articleHref, currentRoute, recordsHref, loginHref } from "../router.js";
 import { teacherShell } from "./teacher-shell.js";
 
 const view = { q: "", status: "" };
@@ -116,7 +116,7 @@ export async function renderRecords(ctx, id) {
   ctx.renderTeacherBar(null);
   document.title = `${cur.label("nav_records")} | ${cur.config.site.name}`;
   const wrap = (html) => {
-    if (store.isTeacher()) teacherShell(ctx, app, "records", "records", html);
+    if (store.isTeacher()) teacherShell(app, "records", html);
     else app.innerHTML = `<div class="dash records">${html}</div>`;
   };
 
@@ -127,8 +127,7 @@ export async function renderRecords(ctx, id) {
         `<button type="button" class="btn primary" id="reclogin">${esc(cur.label("records_login_button"))}</button>`,
     );
     app.querySelector("#reclogin").onclick = () => {
-      document.getElementById("login").showModal();
-      document.getElementById("pw").focus();
+      location.hash = loginHref(recordsHref(id));
     };
     return;
   }

@@ -1,4 +1,4 @@
-// Logging in to the teacher view. The login box asks for the department password or a teacher's own word separately,
+// Logging in to the teacher view. The login page asks for the department password or a teacher's own word separately,
 // so that what is typed as the password, mistyped or not, is checked on this device alone and never sent anywhere.
 import * as store from "./store.js";
 import * as publisher from "./publish.js";

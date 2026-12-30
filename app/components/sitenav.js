@@ -1,6 +1,15 @@
 // The masthead, the menu bar across the top and the search panel. They sit above every page.
 import { esc } from "../util.js";
-import { currentRoute, digestHref, homeHref, teacherHref, topicsHref } from "../router.js";
+import {
+  currentRoute,
+  digestHref,
+  homeHref,
+  plannerHref,
+  recordsHref,
+  teacherHref,
+  topicsHref,
+} from "../router.js";
+import { askForTeachers } from "./teacher.js";
 import { drawGlobe, scrollToEl } from "../motion.js";
 import { newPlace } from "../back.js";
 
@@ -30,11 +39,44 @@ export function drawMast() {
   drawGlobe(document.querySelector("#mast .vbg"), { size: 1.1 });
 }
 
+// The teacher's own menu, shown in place of the public one on the teacher pages.
+function teacherItems(ctx) {
+  const { cur } = ctx,
+    route = currentRoute(),
+    current = route.page || route.name;
+  const link = (name, href, key, owner = "") =>
+    `<a href="${href}"${owner}${current === name ? ' aria-current="page"' : ""}>${esc(cur.label(key))}</a>`;
+  return [
+    link("teacher", teacherHref(), "nav_overview"),
+    link("records", recordsHref(), "nav_records"),
+    link("projects", plannerHref("projects"), "nav_projects", " data-owner"),
+    link("todo", plannerHref("todo"), "nav_todo", " data-owner"),
+    `<button type="button" id="nav-teachers" data-owner>${esc(cur.label("nav_teachers"))}</button>`,
+    `<a class="viewsite" href="${homeHref()}">View site</a>`,
+  ];
+}
+
+function renderTeacherNav(ctx, nav) {
+  nav.setAttribute("aria-label", ctx.cur.label("nav_teacher_menu"));
+  nav.innerHTML = teacherItems(ctx).join("");
+  nav.onclick = (e) => {
+    if (e.target.closest("#nav-teachers")) askForTeachers(ctx);
+  };
+  // on a phone the menu scrolls sideways; keep the current page in view
+  const on = nav.querySelector('[aria-current="page"]');
+  if (on && nav.scrollWidth > nav.clientWidth)
+    nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16;
+}
+
 // One link for the home page, one for each theme (in its colour) and one for the weekly digest.
 export function renderSiteNav(ctx) {
   const { cur, store } = ctx,
     f = store.state.filters,
-    route = currentRoute().name;
+    route = currentRoute().name,
+    nav = document.getElementById("sitenav");
+  const teaching = store.isTeacher() && (route === "teacher" || route === "records");
+  nav.classList.toggle("teachernav", teaching);
+  if (teaching) return renderTeacherNav(ctx, nav);
   const home = route === "home";
   const items = [
     `<a href="${homeHref()}" data-go="home"${home && !f.theme && !f.topic ? ' aria-current="page"' : ""}>${esc(cur.label("nav_home"))}</a>`,
@@ -45,11 +87,9 @@ export function renderSiteNav(ctx) {
     ),
     `<a href="${digestHref()}"${route === "digest" ? ' aria-current="page"' : ""}>${esc(cur.label("weekly_digest"))}</a>`,
   ];
+  // first, so it is never the link that falls off the end of a narrow menu
   if (store.isTeacher())
-    items.push(
-      `<a href="${teacherHref()}"${route === "teacher" || route === "records" ? ' aria-current="page"' : ""}>${esc(cur.label("nav_teacher"))}</a>`,
-    );
-  const nav = document.getElementById("sitenav");
+    items.unshift(`<a href="${teacherHref()}">${esc(cur.label("nav_teacher"))}</a>`);
   nav.setAttribute("aria-label", cur.label("nav_sections"));
   nav.innerHTML = items.join("");
   nav.onclick = (e) => {

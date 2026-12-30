@@ -657,17 +657,6 @@ header.hero .meta {
 .rec-change p {
   margin: 0.3rem 0;
 }
-.tside p {
-  margin: 0.9rem 0.75rem 0.2rem;
-  color: var(--muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.tside a[aria-current="page"] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
 .tstats .tcard b {
   display: block;
   font-family: var(--serif);

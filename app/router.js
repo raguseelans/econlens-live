@@ -9,6 +9,9 @@ export function currentRoute() {
   const theory = /^#\/t\/([a-z0-9-]+)$/.exec(location.hash);
   if (theory) return { name: "theory", id: theory[1] };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
+  // "#/login" is the teacher login; "#/login/records/<id>" goes on to that teacher page afterwards.
+  const login = /^#\/login(?:\/((?:teacher|records)(?:\/[^/]+)?))?\/?$/.exec(location.hash);
+  if (login) return { name: "login", ...(login[1] ? { next: "#/" + login[1] } : {}) };
   // "#/teacher" is the teacher overview; "#/teacher/todo" and "#/teacher/projects" are the owner's planner.
   const teach = /^#\/teacher(?:\/(todo|projects))?\/?$/.exec(location.hash);
   if (teach) return { name: "teacher", ...(teach[1] ? { page: teach[1] } : {}) };
@@ -41,6 +44,11 @@ export function teacherHref() {
 
 export function plannerHref(page) {
   return "#/teacher/" + page;
+}
+
+// `from` is the teacher page that asked for the login, such as "#/records".
+export function loginHref(from) {
+  return "#/login" + (from ? from.slice(1) : "");
 }
 
 export function homeHref() {

@@ -1,7 +1,7 @@
 // The teacher overview: what is waiting for a decision, then how the content stands. The facts come from
 // teacher/dashboard.enc; this file only draws them and passes decisions on to the store.
 import { esc, fmtDate } from "../util.js";
-import { articleHref, currentRoute, plannerHref } from "../router.js";
+import { articleHref, currentRoute, plannerHref, loginHref, teacherHref } from "../router.js";
 import * as planner from "../planner.js";
 import { taskRow } from "./planner-pages.js";
 import { drawGoals } from "./goals.js";
@@ -159,8 +159,7 @@ export async function renderBoard(ctx) {
         `<button type="button" class="btn primary" id="tlogin">${esc(cur.label("records_login_button"))}</button>`,
     );
     app.querySelector("#tlogin").onclick = () => {
-      document.getElementById("login").showModal();
-      document.getElementById("pw").focus();
+      location.hash = loginHref(teacherHref());
     };
     return;
   }
@@ -175,7 +174,7 @@ export async function renderBoard(ctx) {
   const route = currentRoute();
   if (route.name !== "teacher" || route.page) return; // the reader moved on while it loaded
 
-  teacherShell(ctx, app, "teacher", "tmain", pageHtml(ctx, data));
+  teacherShell(app, "tmain", pageHtml(ctx, data));
   ownerCards(ctx, app, data);
   app.querySelectorAll("[data-set]").forEach((b) => {
     b.onclick = () => {

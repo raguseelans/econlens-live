@@ -149,35 +149,13 @@ dialog.editor .teachers li {
     grid-template-columns: 1fr;
   }
 }
-/* The teacher section: a side menu and the overview's cards. */
+/* The teacher section: the overview's cards. */
 .tshell {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 1.5rem;
   max-width: 1120px;
   margin: 0 auto;
   padding: 1.25rem max(1.25rem, env(safe-area-inset-right, 0px)) 3rem
     max(1.25rem, env(safe-area-inset-left, 0px));
   font-family: var(--sans);
-}
-.tside {
-  display: flex;
-  flex-direction: column;
-  align-self: start;
-  gap: 2px;
-}
-.tside a,
-.tside button {
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
 }
 .tmain h2 {
   margin: 1.2rem 0 0.6rem;
@@ -282,17 +260,6 @@ dialog.editor .teachers li {
   background: color-mix(in srgb, var(--accent) 65%, var(--surface));
 }
 @media (max-width: 800px) {
-  .tshell {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-  .tside {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-  .tside p {
-    display: none;
-  }
   .tstats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -333,4 +300,165 @@ dialog.editor .teachers li {
 /* The owner's items: planner.js sets is-owner once the Google script has recognised them. */
 body:not(.is-owner) [data-owner]:not([aria-current]) {
   display: none;
+}
+
+/* the teacher's menu bar */
+.topbar:has(.teachernav) {
+  border-bottom: 3px solid var(--rust);
+}
+.sitenav.teachernav button {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: clamp(0.65rem, 0.8vw, 1.1rem);
+  border: 0;
+  background: none;
+  color: var(--nb-ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sitenav.teachernav .viewsite {
+  opacity: 0.8;
+}
+.topbar .acct a.linkbtn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* the teacher login page */
+.loginpage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 3rem;
+  align-items: center;
+  min-height: 70vh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem max(1.25rem, env(safe-area-inset-right, 0px)) 3rem
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  font-family: var(--sans);
+}
+.lintro h1 {
+  margin: 0 0 0.3rem;
+  font-family: var(--np-head);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.15;
+}
+.lintro p {
+  margin: 0;
+  color: var(--muted);
+}
+.lintro dl {
+  margin: 1.5rem 0 0;
+}
+.lintro dt {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.lintro dd {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-family: var(--np-body);
+}
+.lpanel {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--rust);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.lpanel h2 {
+  margin: 0;
+  font-family: var(--np-head);
+  font-size: 1.5rem;
+}
+.lfield {
+  margin-top: 1.25rem;
+}
+.lfield label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.lbox {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.lbox:focus-within {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 2px var(--rust);
+}
+.lbox input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.lbox input:focus {
+  outline: 0;
+}
+.lbox button {
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.lerr {
+  margin: 0.75rem 0 0;
+  color: var(--bad);
+  font-size: 0.9rem;
+}
+.lgo {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--rust);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lgo:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.lfoot {
+  margin: 1rem 0 0;
+  text-align: right;
+  font-size: 0.9rem;
+}
+.lfoot a {
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .loginpage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    min-height: 0;
+  }
+  .lintro dl {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .lbox button,
+  .lfoot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

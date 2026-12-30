@@ -1,11 +1,12 @@
 // Start-up: load the config and index, then draw whichever page the address asks for.
 import * as store from "./store.js";
 import { makeCurriculum } from "./curriculum.js";
-import { currentRoute } from "./router.js";
+import { currentRoute, teacherHref } from "./router.js";
 import { initBack, goBack } from "./back.js";
 import { initMode } from "./theme.js";
 import { esc, focusHeading, jumpToSection } from "./util.js";
-import { renderAccount, initLogin } from "./components/chrome.js";
+import { renderAccount } from "./components/chrome.js";
+import { renderLogin } from "./components/login-page.js";
 import { renderTeacherBar } from "./components/teacher.js";
 import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
@@ -32,7 +33,13 @@ const ctx = {
 let shown = null; // the article on screen, so a link to one of its sections only scrolls
 
 async function render(force) {
-  const route = currentRoute();
+  let route = currentRoute();
+  if (route.name === "login" && store.isTeacher()) {
+    // the page that asked for the login is the one before this, so go back to it
+    if (route.next && history.state?.step > 0) return history.back();
+    history.replaceState(history.state, "", route.next || teacherHref());
+    route = currentRoute();
+  }
   if (!force && route.name === "article" && shown === route.id) {
     if (route.sec) jumpToSection(route.sec);
     return;
@@ -49,12 +56,14 @@ async function render(force) {
     shown = route.id;
   } else if (route.name === "theory") await renderTheoryPage(ctx, route.id);
   else if (route.name === "topics") renderTopics(ctx);
+  else if (route.name === "login") renderLogin(ctx);
   else if (route.name === "digest") renderDigest(ctx);
   else if (route.name === "teacher" && route.page) renderPlanner(ctx, route.page);
   else if (route.name === "teacher") await renderBoard(ctx);
   else if (route.name === "records") await renderRecords(ctx, route.id);
   else renderHome(ctx);
   if (route.sec) jumpToSection(route.sec);
+  else if (route.name === "login") document.getElementById("pw").focus({ preventScroll: true });
   else focusHeading();
   if (route.name === "home") drawMast();
 }
@@ -76,7 +85,6 @@ async function start() {
     `<span class="wordmark">${esc(first)}<b>${esc(second)}</b></span><span class="tag-line">${esc(site.tagline)}</span>`;
   renderMast(ctx, first, second);
   initSearch(ctx);
-  initLogin(ctx);
   document.getElementById("footer-note").textContent = `${site.name} \u00b7 ${site.tagline}`;
   document.getElementById("backbtn").onclick = goBack;
   initBack(store, render);
