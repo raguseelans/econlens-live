@@ -187,11 +187,6 @@ html[data-mode="dark"] .mast-name b {
   font: 400 1rem/1.5 var(--np-body);
   color: var(--muted);
 }
-@media (min-width: 680px) {
-  .pick.lead .clamp {
-    font-size: 1.12rem;
-  }
-}
 .chip.primary {
   border-bottom: 3px solid var(--accent);
   font-weight: 600;
@@ -259,9 +254,6 @@ html[data-mode="dark"] .mast-name b {
   }
   .pick .tags {
     justify-content: flex-start;
-  }
-  .picker .pick.lead h2 {
-    font-size: clamp(1.45rem, min(3vw, 5svh), 2.3rem);
   }
   .picker .pick .ptopic {
     margin-top: 0.4rem;

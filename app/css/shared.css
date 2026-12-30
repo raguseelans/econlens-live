@@ -451,12 +451,6 @@ body:not([data-page="home"]) .mast {
   letter-spacing: 0;
   color: var(--muted);
 }
-@media (min-width: 680px) {
-  .pick.lead h2 {
-    font-size: 2.6rem;
-    line-height: 1.04;
-  }
-}
 .eyebrow {
   font: 600 0.82rem var(--np-ui);
   letter-spacing: 0;

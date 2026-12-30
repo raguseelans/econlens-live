@@ -861,9 +861,6 @@ dialog.publish .row {
 .pick.lead {
   grid-column: 1 / -1;
 }
-.pick.lead h2 {
-  font-size: 1.55rem;
-}
 .iconbtn {
   display: inline-flex;
   align-items: center;
