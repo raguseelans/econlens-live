@@ -46,11 +46,17 @@ export function renderSiteNav(ctx) {
     ),
     `<a href="${digestHref()}"${route === "digest" ? ' aria-current="page"' : ""}>${esc(cur.label("weekly_digest"))}</a>`,
   ];
-  // first, so it is never the link that falls off the end of a narrow menu
-  if (store.isTeacher())
-    items.unshift(
-      `<a href="${teacherHref()}"${route === "teacher" || route === "records" ? ' aria-current="page"' : ""}>${esc(cur.label("nav_teacher"))}</a>`,
+  if (store.isTeacher()) {
+    const teaching = route === "teacher" || route === "records";
+    // on the teacher pages the bar is just Home and Teacher; the side menu has the rest
+    if (teaching) items.splice(1);
+    // first elsewhere, so it is never the link that falls off the end of a narrow menu
+    items.splice(
+      teaching ? 1 : 0,
+      0,
+      `<a href="${teacherHref()}"${teaching ? ' aria-current="page"' : ""}>${esc(cur.label("nav_teacher"))}</a>`,
     );
+  }
   nav.setAttribute("aria-label", cur.label("nav_sections"));
   nav.innerHTML = items.join("");
   nav.onclick = (e) => {
