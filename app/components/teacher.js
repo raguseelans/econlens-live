@@ -114,6 +114,7 @@ function pieces(field, value) {
         .filter(Boolean)
         .join("\n"),
     );
+  if (field === "evaluation") return value.map((p) => `${p.label}: ${p.text}`);
   if (field !== "chain") return value;
   return value.map((s) =>
     [
@@ -136,6 +137,7 @@ function partName(ctx, field, value) {
     key_terms: "terms_heading",
     concepts: "concepts_heading",
     questions: "practice_heading",
+    evaluation: "evaluation_heading",
   }[field];
   return heading ? ctx.cur.label(heading) : value.title || "Points";
 }
@@ -391,7 +393,10 @@ export function renderTeacherBar(ctx, art) {
     html +=
       (art.summary ? '<button class="btn" data-edit="summary">Edit summary</button>' : "") +
       (art.visuals ? '<button class="btn" data-edit="points">Edit viewpoints</button>' : "") +
-      (art.theory ? '<button class="btn" data-edit="chain">Edit chain</button>' : "") +
+      (art.theory
+        ? '<button class="btn" data-edit="chain">Edit chain</button>' +
+          '<button class="btn" data-edit="evaluation">Edit evaluation</button>'
+        : "") +
       (drafts.get(art.id, "questions")
         ? '<button class="btn" id="undoqs">Undo new questions</button>'
         : "") +

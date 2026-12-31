@@ -1,5 +1,5 @@
 // The teacher's editors: the summary and "why it matters", the box of labelled points, and the chain of reasoning with
-// its key terms and course concepts.
+// its key terms and course concepts, and the evaluation points.
 // Typing saves a draft on this device; nothing reaches the database until it is published. The limits shown here are
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
@@ -15,7 +15,9 @@ const SECTION = {
   chain: "sec-theory",
   key_terms: "sec-theory",
   concepts: "sec-theory",
+  evaluation: "sec-theory",
 };
+const EVALUATION = { min: 3, max: 5, label: 40 };
 const TERMS = { min: 5, max: 10 };
 const CONCEPTS = { min: 3 };
 const POINTS = { min: 3, max: 4, label: 40 };
@@ -41,6 +43,11 @@ function problems(field, value, published, values) {
     const n = value.items.length;
     if (n < POINTS.min || n > POINTS.max) out.push(`Use ${POINTS.min} or ${POINTS.max} points.`);
     if (value.items.some((p) => !p.label.trim() || !p.text.trim()))
+      out.push("Every point needs a label and some text.");
+  } else if (field === "evaluation") {
+    if (value.length < EVALUATION.min || value.length > EVALUATION.max)
+      out.push(`Use ${EVALUATION.min} to ${EVALUATION.max} points.`);
+    if (value.some((p) => !p.label.trim() || !p.text.trim()))
       out.push("Every point needs a label and some text.");
   } else if (field === "chain") {
     const titled = value.filter((s) => s.title !== null).length;
@@ -322,6 +329,43 @@ const FORMS = {
     ];
   },
 
+  evaluation(ctx, art, field, value, changed, redraw) {
+    const move = (from, to) => redraw(value.splice(to, 0, ...value.splice(from, 1)));
+    const items = value.map((p, i) =>
+      group(
+        `Point ${i + 1}`,
+        input(`Label (up to ${EVALUATION.label} characters)`, p.label, (t) => {
+          p.label = t.slice(0, EVALUATION.label);
+          changed();
+        }),
+        input(
+          "Text",
+          p.text,
+          (t) => {
+            p.text = t;
+            changed();
+          },
+          5,
+        ),
+        tools(
+          button("Move up", () => move(i, i - 1), i === 0),
+          button("Move down", () => move(i, i + 1), i === value.length - 1),
+          button("Remove point", () => redraw(value.splice(i, 1)), value.length <= EVALUATION.min),
+        ),
+      ),
+    );
+    return [
+      ...items,
+      tools(
+        button(
+          "Add a point",
+          () => redraw(value.push({ label: "", text: "" })),
+          value.length >= EVALUATION.max,
+        ),
+      ),
+    ];
+  },
+
   chain(ctx, art, field, value, changed, redraw, lists) {
     const concepts = lists.concepts;
     const terms = lists.key_terms.map((t) => t.term);
@@ -415,11 +459,13 @@ export function openEditor(ctx, id, which) {
     summary: "Edit the text",
     points: "Edit the points box",
     chain: "Edit the chain",
+    evaluation: "Edit the evaluation",
   };
   const hints = {
     summary: "Leave a blank line between paragraphs.",
     points: "",
     chain: "Highlights and diagrams move with their step.",
+    evaluation: "Start each point with \u201cIt depends on\u201d and the general factor.",
   };
   const dialog = document.createElement("dialog");
   dialog.className = "editor no-print";

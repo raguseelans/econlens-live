@@ -9,6 +9,7 @@ export const FIELDS = [
   "why_it_matters",
   "points",
   "chain",
+  "evaluation",
   "key_terms",
   "concepts",
   "questions",
@@ -71,6 +72,7 @@ function withChain(article, steps) {
 
 export function valueOf(article, field) {
   if (field === "chain") return chainOf(article);
+  if (field === "evaluation") return (article.theory || {}).evaluation || [];
   if (field === "key_terms") return article.key_terms || [];
   if (field === "concepts") return (article.theory || {}).concepts || [];
   if (field === "questions") return article.questions || [];
@@ -83,6 +85,8 @@ export function valueOf(article, field) {
 
 export function withValue(article, field, value) {
   if (field === "chain") return withChain(article, value);
+  if (field === "evaluation")
+    return { ...article, theory: { ...article.theory, evaluation: value } };
   if (field === "key_terms") return { ...article, key_terms: value };
   if (field === "concepts") return { ...article, theory: { ...article.theory, concepts: value } };
   if (field === "questions") return { ...article, questions: value };
