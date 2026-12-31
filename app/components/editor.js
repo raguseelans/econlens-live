@@ -1,6 +1,6 @@
 // The teacher's editors: the summary and "why it matters", the box of labelled points, and the chain of reasoning with
-// its key terms and course concepts, the evaluation points and
-// the practice questions.
+// its key terms and course concepts, the evaluation points,
+// the practice questions, and the headline figures and charts.
 // Typing saves a draft on this device; nothing reaches the database until it is published. The limits shown here are
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
@@ -17,6 +17,7 @@ const SECTION = {
   key_terms: "sec-theory",
   concepts: "sec-theory",
   evaluation: "sec-theory",
+  figures: "sec-data",
   questions: "sec-practice",
 };
 // The set each article normally has (DEFAULT_SET in backend/validate.py). Another set can be published, with a warning.
@@ -27,6 +28,8 @@ const TERMS = { min: 5, max: 10 };
 const CONCEPTS = { min: 3 };
 const POINTS = { min: 3, max: 4, label: 40 };
 const MARKS = { max: 4, words: 8 };
+// How many of each the page can draw (the limits in contract/article.schema.json).
+const ROWS = { facts: [2, 4], chart: [2, 6], share: [2, 8], bars: [2, 5] };
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
@@ -54,6 +57,29 @@ function problems(field, value, published, values) {
       out.push(`Use ${EVALUATION.min} to ${EVALUATION.max} points.`);
     if (value.some((p) => !p.label.trim() || !p.text.trim()))
       out.push("Every point needs a label and some text.");
+  } else if (field === "figures") {
+    const number = (n) => typeof n === "number";
+    const blank = (t) => !String(t ?? "").trim();
+    if (blank(value.title)) out.push("The section needs a heading.");
+    if ((value.facts || []).some((f) => blank(f.value) || blank(f.label)))
+      out.push("Every headline figure needs a figure and a label.");
+    const c = value.chart;
+    if (c) {
+      if (blank(c.caption)) out.push("The chart needs a caption.");
+      if (c.labels.some(blank) || !c.values.every(number))
+        out.push("Every bar needs a label and a number.");
+    }
+    if (value.share && !value.share.parts.every((p) => number(p.value) && !blank(p.label)))
+      out.push("Every part of the share bar needs a label and a number.");
+    if (value.bars && !value.bars.rows.every((r) => number(r.value) && !blank(r.label)))
+      out.push("Every row needs a label and a number.");
+    [value.trend, ...(value.more_trends || [])].forEach((t) => {
+      if (!t) return;
+      if (t.origin === "official") {
+        if (!(t.official.start >= 1990)) out.push("Start an official chart in 1990 or later.");
+      } else if (t.series.some((s) => s.points.length < 3 || !s.points.every((p) => number(p[1]))))
+        out.push("A line needs at least three points, each written as date = number.");
+    });
   } else if (field === "questions") {
     if (!value.length) out.push("Keep at least one question.");
     value.forEach((q, i) => {
@@ -383,6 +409,173 @@ const FORMS = {
     ];
   },
 
+  figures(ctx, art, field, value, changed, redraw) {
+    const typed = (label, obj, key, rows) =>
+      input(
+        label,
+        String(obj[key] ?? ""),
+        (t) => {
+          obj[key] = t;
+          changed();
+        },
+        rows,
+      );
+    // a number while it reads as one, so that the draft keeps what was typed until then
+    const amount = (label, obj, key) =>
+      input(label, String(obj[key] ?? ""), (t) => {
+        const n = Number(t.replace(/,/g, "").replace("\u2212", "-"));
+        obj[key] = t.trim() && Number.isFinite(n) ? n : t;
+        changed();
+      });
+    // rows that can be added and removed; a part left with none is taken off the page
+    const rows = (name, list, fields, blank, drop, add) => {
+      const [min, max] = ROWS[name];
+      return [
+        ...list.map((row, i) =>
+          group(
+            `${i + 1}`,
+            ...fields(row, i),
+            tools(button("Remove", () => redraw(drop(i)), list.length <= min)),
+          ),
+        ),
+        tools(button("Add a row", () => redraw(add(blank())), list.length >= max)),
+      ];
+    };
+    const remove = (key, name) =>
+      tools(button(`Remove this ${name}`, () => redraw(delete value[key])));
+    const out = [typed("Section heading", value, "title")];
+
+    if (value.facts)
+      out.push(
+        group(
+          "Headline figures",
+          ...rows(
+            "facts",
+            value.facts,
+            (f) => [typed("Figure", f, "value"), typed("Label", f, "label")],
+            () => ({ value: "", label: "" }),
+            (i) => value.facts.splice(i, 1),
+            (f) => value.facts.push(f),
+          ),
+          remove("facts", "set of figures"),
+        ),
+      );
+    const c = value.chart;
+    if (c)
+      out.push(
+        group(
+          "Bar chart",
+          typed("Title", c, "title"),
+          typed("Unit", c, "unit"),
+          typed("Caption", c, "caption", 3),
+          ...rows(
+            "chart",
+            c.labels,
+            (_, i) => [
+              input("Label", c.labels[i], (t) => {
+                c.labels[i] = t;
+                changed();
+              }),
+              amount("Number", c.values, i),
+            ],
+            () => "",
+            (i) => {
+              c.labels.splice(i, 1);
+              c.values.splice(i, 1);
+            },
+            (label) => {
+              c.labels.push(label);
+              c.values.push("");
+            },
+          ),
+          remove("chart", "chart"),
+        ),
+      );
+    for (const [key, name, list, legend] of [
+      ["share", "share bar", "parts", "Share bar"],
+      ["bars", "list", "rows", "List of rates"],
+    ]) {
+      const block = value[key];
+      if (!block) continue;
+      out.push(
+        group(
+          legend,
+          typed("Title", block, "title"),
+          typed("Unit", block, "unit"),
+          amount(
+            key === "share" ? "Total" : "Longest bar",
+            block,
+            key === "share" ? "total" : "max",
+          ),
+          typed("Note", block, "note", 2),
+          ...rows(
+            key,
+            block[list],
+            (r) => [typed("Label", r, "label"), amount("Number", r, "value")],
+            () => ({ label: "", value: "" }),
+            (i) => block[list].splice(i, 1),
+            (r) => block[list].push(r),
+          ),
+          remove(key, name),
+        ),
+      );
+    }
+
+    const lines = [value.trend, ...(value.more_trends || [])].filter(Boolean);
+    const drop = (i) => {
+      const left = lines.filter((_, n) => n !== i);
+      delete value.trend;
+      delete value.more_trends;
+      if (left.length) value.trend = left[0];
+      if (left.length > 1) value.more_trends = left.slice(1);
+    };
+    lines.forEach((t, i) => {
+      const official = t.origin === "official";
+      const own = official
+        ? [
+            amount("First year", t.official, "start"),
+            note(
+              "These figures are downloaded from the source and cannot be typed. A new first year shows after you publish.",
+            ),
+          ]
+        : [
+            typed("Unit", t, "unit"),
+            typed("Caption", t, "caption", 3),
+            ...t.series.map((s) =>
+              input(
+                `${s.name}: one point per line, as date = number`,
+                s.points.map((p) => `${p[0]} = ${p[1]}`).join("\n"),
+                (text) => {
+                  s.points = text
+                    .split("\n")
+                    .filter((line) => line.trim())
+                    .map((line) => {
+                      const at = line.lastIndexOf("=");
+                      const y = line.slice(at + 1).trim();
+                      const n = Number(y.replace(/,/g, ""));
+                      return [
+                        line.slice(0, at < 0 ? line.length : at).trim(),
+                        at >= 0 && y && Number.isFinite(n) ? n : y,
+                      ];
+                    });
+                  changed();
+                },
+                6,
+              ),
+            ),
+          ];
+      out.push(
+        group(
+          "Line chart",
+          typed("Title", t, "title"),
+          ...own,
+          tools(button("Remove this chart", () => redraw(drop(i)))),
+        ),
+      );
+    });
+    return out;
+  },
+
   questions(ctx, art, field, value, changed, redraw) {
     const cur = ctx.cur;
     const kinds = cur.config.question_kinds;
@@ -636,6 +829,7 @@ export function openEditor(ctx, id, which) {
     points: "Edit the points box",
     chain: "Edit the chain",
     evaluation: "Edit the evaluation",
+    figures: "Edit the figures and charts",
     questions: "Edit the questions",
   };
   const hints = {
@@ -643,6 +837,7 @@ export function openEditor(ctx, id, which) {
     points: "",
     chain: "Highlights and diagrams move with their step.",
     evaluation: "Start each point with \u201cIt depends on\u201d and the general factor.",
+    figures: "A figure that is not in the source is pointed out, so you can check it.",
     questions:
       "Marks follow the exam\u2019s split. Check any calculation yourself: it is not recalculated.",
   };

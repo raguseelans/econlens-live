@@ -12,6 +12,17 @@ export function strings(field, value) {
   if (field === "chain") return value.map((s) => s.text);
   if (field === "points") return value.items.map((p) => p.text);
   if (field === "evaluation") return value.map((p) => p.text);
+  if (field === "figures") {
+    // figures a teacher could type: official series are downloaded, so they are not read
+    const own = [value.trend, ...(value.more_trends || [])].filter((t) => t?.origin === "article");
+    return [
+      ...(value.facts || []).map((f) => `${f.value} ${f.label}`),
+      ...(value.chart ? [value.chart.caption, ...value.chart.values.map(String)] : []),
+      ...(value.share ? [value.share.note, ...value.share.parts.map((p) => String(p.value))] : []),
+      ...(value.bars ? [value.bars.note, ...value.bars.rows.map((r) => String(r.value))] : []),
+      ...own.flatMap((t) => t.series.flatMap((s) => s.points.map((p) => String(p[1])))),
+    ];
+  }
   if (field === "key_terms") return value.map((t) => t.definition);
   // Wrong options are meant to hold wrong figures, so only the right one is read.
   if (field === "questions")

@@ -10,6 +10,7 @@ export const FIELDS = [
   "points",
   "chain",
   "evaluation",
+  "figures",
   "key_terms",
   "concepts",
   "questions",
@@ -70,7 +71,13 @@ function withChain(article, steps) {
   return { ...article, theory: th };
 }
 
+// Every part of the figures section except the points box, as FIGURES in backend/edits.py.
+const FIGURES = ["title", "facts", "chart", "share", "bars", "trend", "more_trends"];
+const parts = (visuals, wanted) =>
+  Object.fromEntries(Object.entries(visuals || {}).filter(([k]) => FIGURES.includes(k) === wanted));
+
 export function valueOf(article, field) {
+  if (field === "figures") return parts(article.visuals, true);
   if (field === "chain") return chainOf(article);
   if (field === "evaluation") return (article.theory || {}).evaluation || [];
   if (field === "key_terms") return article.key_terms || [];
@@ -84,6 +91,8 @@ export function valueOf(article, field) {
 }
 
 export function withValue(article, field, value) {
+  if (field === "figures")
+    return { ...article, visuals: { ...parts(article.visuals, false), ...value } };
   if (field === "chain") return withChain(article, value);
   if (field === "evaluation")
     return { ...article, theory: { ...article.theory, evaluation: value } };

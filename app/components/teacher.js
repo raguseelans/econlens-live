@@ -103,6 +103,12 @@ export function pieces(ctx, field, value) {
       ...value.items.map((p) => `${p.label}: ${p.text}`),
     ];
   if (field === "key_terms") return value.map((t) => `${t.term}: ${t.definition}`);
+  if (field === "figures")
+    return [
+      value.title,
+      ...(value.facts || []).map((f) => `${f.value}: ${f.label}`),
+      ...["chart", "share", "bars", "trend"].filter((k) => value[k]).map((k) => value[k].title),
+    ];
   if (field === "questions")
     return value.map((q) =>
       [
@@ -142,8 +148,13 @@ export function partName(ctx, field, value) {
     concepts: "concepts_heading",
     questions: "practice_heading",
     evaluation: "evaluation_heading",
+    figures: null,
   }[field];
-  return heading ? ctx.cur.label(heading) : value.title || "Points";
+  return heading
+    ? ctx.cur.label(heading)
+    : field === "figures"
+      ? "Figures"
+      : value.title || "Points";
 }
 
 // Only the pieces that differ, old struck through and new beneath; and the new order if pieces moved.
@@ -389,7 +400,10 @@ export function renderTeacherBar(ctx, art) {
     }
     html +=
       (art.summary ? '<button class="btn" data-edit="summary">Edit summary</button>' : "") +
-      (art.visuals ? '<button class="btn" data-edit="points">Edit viewpoints</button>' : "") +
+      (art.visuals
+        ? '<button class="btn" data-edit="figures">Edit figures</button>' +
+          '<button class="btn" data-edit="points">Edit viewpoints</button>'
+        : "") +
       (art.theory
         ? '<button class="btn" data-edit="chain">Edit chain</button>' +
           '<button class="btn" data-edit="evaluation">Edit evaluation</button>'
