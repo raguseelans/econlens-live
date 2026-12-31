@@ -178,6 +178,7 @@ export async function renderBoard(ctx) {
   ownerCards(ctx, app, data);
   app.querySelectorAll("[data-set]").forEach((b) => {
     b.onclick = () => {
+      if (b.dataset.set === "archived" && !confirm(ctx.cur.label("discard_confirm"))) return;
       store.setReview(b.dataset.id, { status: b.dataset.set });
       ctx.render();
     };

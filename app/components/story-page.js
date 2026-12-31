@@ -4,7 +4,7 @@ import { esc } from "../util.js";
 import { currentRoute, teacherHref } from "../router.js";
 import * as publisher from "../publish.js";
 import { teacherShell } from "./teacher-shell.js";
-import { connectScript } from "./teacher.js";
+import { connectScript, AGAIN } from "./teacher.js";
 
 const WAIT_MS = 15000;
 const STEPS = ["writing", "saving", "publishing", "done"];
@@ -77,6 +77,7 @@ export function renderStories(ctx) {
     "tmain",
     `${heading}<form id="sadd" class="tadd"><input name="url" type="url" maxlength="500" required autocomplete="off" aria-label="${esc(cur.label("story_link"))}" placeholder="${esc(cur.label("story_link"))}">` +
       `<button class="btn primary" type="submit">${esc(cur.label("story_add"))}</button></form>` +
+      `<p class="tnote">${esc(cur.label("story_again_hint"))}</p>` +
       `<p class="tnote" id="sstate" role="status"></p><div id="sbody"></div>`,
   );
   const form = app.querySelector("#sadd"),
@@ -107,6 +108,8 @@ export function renderStories(ctx) {
     return true;
   };
 
+  form.elements.url.value = sessionStorage.getItem(AGAIN) || "";
+  sessionStorage.removeItem(AGAIN);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const button = form.querySelector("button");

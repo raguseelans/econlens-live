@@ -5,12 +5,13 @@ import * as publisher from "../publish.js";
 import * as planner from "../planner.js";
 import * as drafts from "../drafts.js";
 import * as suggestions from "../suggestions.js";
-import { currentRoute, suggestionsHref } from "../router.js";
+import { currentRoute, suggestionsHref, plannerHref } from "../router.js";
 import { openEditor } from "./editor.js";
 import { openTeachers } from "./teachers.js";
 import { newCopying, newFigures } from "../factcheck.js";
 
-const BUTTON_CLASS = { approved: "good", flagged: "bad" };
+export const AGAIN = "econlens-again";
+const BUTTON_CLASS = { approved: "good", flagged: "bad", archived: "bad" };
 
 function lessonText(art, cur) {
   const m = art.mapping,
@@ -397,6 +398,9 @@ export function renderTeacherBar(ctx, art) {
         ? '<button class="btn" id="undoqs">Undo question changes</button>'
         : "") +
       (art.questions ? '<button class="btn" data-edit="questions">Edit questions</button>' : "") +
+      (safeUrl(art.meta.url)
+        ? `<button class="btn" id="againbtn" data-owner>${esc(cur.label("story_again"))}</button>`
+        : "") +
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }
@@ -421,6 +425,7 @@ export function renderTeacherBar(ctx, art) {
 
   bar.querySelectorAll("[data-status]").forEach((b) => {
     b.onclick = () => {
+      if (b.dataset.status === "archived" && !confirm(cur.label("discard_confirm"))) return;
       store.setReview(art.id, { status: b.dataset.status });
       ctx.render();
     };
@@ -448,6 +453,12 @@ export function renderTeacherBar(ctx, art) {
     ha = document.getElementById("hand-a");
   if (hq) hq.onclick = () => printHandout(art, cur, false);
   if (ha) ha.onclick = () => printHandout(art, cur, true);
+  const again = document.getElementById("againbtn");
+  if (again)
+    again.onclick = () => {
+      sessionStorage.setItem(AGAIN, art.meta.url); // the story page fills its box with this
+      location.hash = plannerHref("stories");
+    };
   const undo = document.getElementById("undoqs");
   if (undo)
     undo.onclick = () => {

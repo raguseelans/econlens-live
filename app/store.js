@@ -87,13 +87,16 @@ export async function loadTheory(id) {
   return Object.hasOwn(theory.pages, id) ? theory.pages[id] : null;
 }
 
-export function entries() {
+// Discarded (archived) articles are left out unless asked for.
+export function entries({ archived = false } = {}) {
   const list = isTeacher() ? state.teacherIndex.articles : state.index.articles;
   if (!isTeacher()) return list; // unpublished review changes are for the teacher's own view only
-  return list.map((e) => {
-    const r = state.review[e.id];
-    return r ? { ...e, status: r.status || e.status, primary: r.primary || e.primary } : e;
-  });
+  return list
+    .map((e) => {
+      const r = state.review[e.id];
+      return r ? { ...e, status: r.status || e.status, primary: r.primary || e.primary } : e;
+    })
+    .filter((e) => archived || e.status !== "archived");
 }
 
 export async function loadArticle(id) {

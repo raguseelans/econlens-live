@@ -52,8 +52,9 @@ function renderCards(ctx) {
     f = store.state.filters,
     q = f.q.trim().toLowerCase();
   const list = store
-    .entries()
+    .entries({ archived: true })
     .filter((e) => {
+      if (!f.status && e.status === "archived") return false; // only when asked for
       const theme = e.relevant ? cur.themeOf(e.primary) : null;
       if (f.theme && (!theme || String(theme.id) !== f.theme)) return false;
       if (f.source && e.source !== f.source) return false;
