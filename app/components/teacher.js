@@ -5,6 +5,7 @@ import * as publisher from "../publish.js";
 import * as planner from "../planner.js";
 import * as drafts from "../drafts.js";
 import * as suggestions from "../suggestions.js";
+import { currentRoute, suggestionsHref } from "../router.js";
 import { openEditor } from "./editor.js";
 import { openTeachers } from "./teachers.js";
 import { newCopying, newFigures } from "../factcheck.js";
@@ -94,7 +95,7 @@ export function printHandout(art, cur, withAnswers) {
 }
 
 // A part of an article as separate pieces of text, so that old and new can be compared piece by piece.
-function pieces(field, value) {
+export function pieces(ctx, field, value) {
   if (field === "points")
     return [
       ...(value.title === null ? [] : [`Heading: ${value.title}`]),
@@ -104,12 +105,14 @@ function pieces(field, value) {
   if (field === "questions")
     return value.map((q) =>
       [
-        `${q.id}: ${q.prompt}`,
+        `Question ${q.id.replace(/^q/, "")}: ${q.prompt}`,
         ...(q.options || []).map(
           (o) => `${o.key}. ${o.text}${o.key === q.answer_key ? " (correct)" : ""}`,
         ),
         q.explanation,
-        ...((q.answer_guide || {}).rows || []).map((r) => `${r.skill}: ${r.points.join(" ")}`),
+        ...((q.answer_guide || {}).rows || []).map(
+          (r) => `${r.skill.charAt(0).toUpperCase()}${r.skill.slice(1)}: ${r.points.join(" ")}`,
+        ),
       ]
         .filter(Boolean)
         .join("\n"),
@@ -128,7 +131,7 @@ function pieces(field, value) {
   );
 }
 
-function partName(ctx, field, value) {
+export function partName(ctx, field, value) {
   const heading = {
     summary: "summary_heading",
     why_it_matters: "why_heading",
@@ -143,9 +146,9 @@ function partName(ctx, field, value) {
 }
 
 // Only the pieces that differ, old struck through and new beneath; and the new order if pieces moved.
-function diffHtml(field, was, now) {
-  const before = pieces(field, was),
-    after = pieces(field, now);
+function diffHtml(ctx, field, was, now) {
+  const before = pieces(ctx, field, was),
+    after = pieces(ctx, field, now);
   const only = (from, other, tag) =>
     from
       .filter((p) => !other.includes(p))
@@ -160,39 +163,32 @@ function diffHtml(field, was, now) {
 }
 
 function textLine(ctx, entry, c) {
-  return `<li><b>${esc(entry.headline)}</b><br>${esc(partName(ctx, c.field, c.after))}:${diffHtml(c.field, c.before, c.after)}</li>`;
+  return `<li><b>${esc(entry.headline)}</b><br>${esc(partName(ctx, c.field, c.after))}:${diffHtml(ctx, c.field, c.before, c.after)}</li>`;
 }
 
-// Claude's proposals for the article being read, and where else some are waiting.
+// Where to read Claude's proposals: from the article they belong to, and one line on the overview.
 function suggestionsHtml(ctx, art) {
+  const line = (href, text) => `<p class="note"><a href="${href}">${text}</a></p>`;
   const published = art && ctx.store.publishedArticle(art.id);
-  if (published) {
+  if (published)
     return suggestions
       .waiting(published)
-      .map((s) => {
-        const now = drafts.valueOf(published, s.field);
-        const name = partName(ctx, s.field, s.after);
-        return (
-          `<div class="suggestion"><b>Claude suggests a change to: ${esc(name)}</b><p>${esc(s.why)}</p>` +
-          (drafts.same(s.before, now)
-            ? ""
-            : '<p class="err">This part has been edited since. Using the suggestion would replace that edit.</p>') +
-          diffHtml(s.field, now, s.after) +
-          `<div class="row"><button class="btn primary" data-use="${esc(s.field)}">Use it</button>` +
-          `<button class="btn" data-reject="${esc(s.field)}">Reject</button></div></div>`
-        );
-      })
+      .map((one) =>
+        line(
+          suggestionsHref(art.id, one.field),
+          `Claude suggests a change to: ${esc(partName(ctx, one.field, one.after))}. Compare`,
+        ),
+      )
       .join("");
-  }
-  const links = ctx.store.state.teacherIndex.articles
-    .filter((e) => e.suggestions > 0)
-    .map((e) => `<a href="#/a/${esc(e.id)}">${esc(e.headline)}</a>`);
-  if (!links.length) return "";
-  const list = links.join("; ");
-  // The overview is for scanning, so the list stays folded there.
-  return document.body.dataset.page === "teacher"
-    ? `<details class="note"><summary>Claude has suggestions waiting on ${plural(links.length, "article")}</summary>${list}</details>`
-    : `<p class="note">Claude has suggestions waiting for: ${list}</p>`;
+  const route = currentRoute();
+  if (route.name !== "teacher" || route.page) return "";
+  const waiting = ctx.store.state.teacherIndex.articles.reduce(
+    (n, e) => n + suggestions.openCount(e),
+    0,
+  );
+  return waiting
+    ? line(suggestionsHref(), `${plural(waiting, "suggestion")} from Claude. Open Suggestions`)
+    : "";
 }
 
 // What is about to change, in words: headline, then old and new.
@@ -460,20 +456,6 @@ export function renderTeacherBar(ctx, art) {
     };
   bar.querySelectorAll("[data-edit]").forEach((b) => {
     b.onclick = () => openEditor(ctx, art.id, b.dataset.edit);
-  });
-  const answer = (button, field, act) => {
-    const published = store.publishedArticle(art.id);
-    const s = published.suggestions.find((x) => x.field === field);
-    button.onclick = () => {
-      act(s, published);
-      ctx.render();
-    };
-  };
-  bar.querySelectorAll("[data-use]").forEach((b) => {
-    answer(b, b.dataset.use, (s, published) => suggestions.use(art.id, published, s));
-  });
-  bar.querySelectorAll("[data-reject]").forEach((b) => {
-    answer(b, b.dataset.reject, (s) => suggestions.reject(art.id, s));
   });
   document.getElementById("teachersbtn").onclick = () => askForTeachers(ctx);
   document.getElementById("syncbtn").onclick = () => askToSync(ctx);

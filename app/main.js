@@ -16,6 +16,7 @@ import { renderDigest } from "./components/digest.js";
 import { renderRecords } from "./components/records.js";
 import { renderBoard } from "./components/overview.js";
 import { renderPlanner } from "./components/planner-pages.js";
+import { renderSuggestions } from "./components/suggestions-page.js";
 import { renderStories } from "./components/story-page.js";
 import { initSearch, renderMast, renderSiteNav, drawMast } from "./components/sitenav.js";
 import { initMotion, leavePage } from "./motion.js";
@@ -59,7 +60,10 @@ async function render(force) {
   else if (route.name === "topics") renderTopics(ctx);
   else if (route.name === "login") renderLogin(ctx);
   else if (route.name === "digest") renderDigest(ctx);
-  else if (route.name === "teacher" && route.page === "stories") renderStories(ctx);
+  else if (route.page === "suggestions") {
+    if (store.isTeacher()) await renderSuggestions(ctx, route);
+    else location.replace(teacherHref()); // the overview asks for the login
+  } else if (route.name === "teacher" && route.page === "stories") renderStories(ctx);
   else if (route.name === "teacher" && route.page) renderPlanner(ctx, route.page);
   else if (route.name === "teacher") await renderBoard(ctx);
   else if (route.name === "records") await renderRecords(ctx, route.id);

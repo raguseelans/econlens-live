@@ -30,6 +30,17 @@ export const waiting = (article) =>
     return mark.how === "used" && !drafts.get(article.id, s.field); // the draft was discarded
   });
 
+// How many of an index entry's suggestions are still unanswered, without having to load the article.
+export const openCount = (entry) =>
+  Math.max(
+    0,
+    (entry.suggestions || 0) -
+      Object.entries(marks).filter(([key, m]) => {
+        const [id, field] = key.split("|");
+        return id === entry.id && (m.how === "rejected" || drafts.get(id, field));
+      }).length,
+  );
+
 export function use(id, published, s) {
   drafts.set(id, s.field, drafts.valueOf(published, s.field), s.after);
   marks[`${id}|${s.field}`] = { how: "used", after: s.after };
