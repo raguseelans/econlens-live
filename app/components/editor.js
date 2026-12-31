@@ -1,5 +1,6 @@
 // The teacher's editors: the summary and "why it matters", the box of labelled points, and the chain of reasoning with
-// its key terms and course concepts, and the evaluation points.
+// its key terms and course concepts, the evaluation points and
+// the practice questions.
 // Typing saves a draft on this device; nothing reaches the database until it is published. The limits shown here are
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
@@ -16,7 +17,11 @@ const SECTION = {
   key_terms: "sec-theory",
   concepts: "sec-theory",
   evaluation: "sec-theory",
+  questions: "sec-practice",
 };
+// The set each article normally has (DEFAULT_SET in backend/validate.py). Another set can be published, with a warning.
+const USUAL = { mcq: 3, explain5: 1, assess10: 1 };
+const KEYS = ["A", "B", "C", "D"];
 const EVALUATION = { min: 3, max: 5, label: 40 };
 const TERMS = { min: 5, max: 10 };
 const CONCEPTS = { min: 3 };
@@ -49,6 +54,18 @@ function problems(field, value, published, values) {
       out.push(`Use ${EVALUATION.min} to ${EVALUATION.max} points.`);
     if (value.some((p) => !p.label.trim() || !p.text.trim()))
       out.push("Every point needs a label and some text.");
+  } else if (field === "questions") {
+    if (!value.length) out.push("Keep at least one question.");
+    value.forEach((q, i) => {
+      const at = `Question ${i + 1}`;
+      if (!q.prompt.trim()) out.push(`${at} needs its wording.`);
+      if (q.kind === "mcq") {
+        if (q.options.some((o) => !o.text.trim())) out.push(`${at} needs all four choices.`);
+        else if (twice(q.options.map((o) => o.text))) out.push(`${at} has the same choice twice.`);
+        if (!q.explanation.trim()) out.push(`${at} needs an explanation.`);
+      } else if (q.answer_guide.rows.some((r) => !r.points.length))
+        out.push(`${at} needs at least one answer point for every skill.`);
+    });
   } else if (field === "chain") {
     const titled = value.filter((s) => s.title !== null).length;
     if (titled && titled < value.length) out.push("Give every step a headline, or none of them.");
@@ -366,6 +383,165 @@ const FORMS = {
     ];
   },
 
+  questions(ctx, art, field, value, changed, redraw) {
+    const cur = ctx.cur;
+    const kinds = cur.config.question_kinds;
+    const rules = ctx.store.questionRules();
+    const types = cur.config.mcq_types;
+    const skill = (key) => (cur.config.skills.find((s) => s.key === key) || { label: key }).label;
+    const typed = (label, obj, key, rows) =>
+      input(
+        label,
+        obj[key] || "",
+        (t) => {
+          obj[key] = t;
+          changed();
+        },
+        rows,
+      );
+    // a list typed one line at a time
+    const lines = (label, list, set) =>
+      input(
+        `${label} (one per line)`,
+        list.join("\n"),
+        (t) => {
+          set(t.split("\n").filter((line) => line.trim()));
+          changed();
+        },
+        4,
+      );
+    const picked = (label, options, obj, key) =>
+      choice(label, options, obj[key] || "", (v) => {
+        if (v) obj[key] = v;
+        else delete obj[key];
+        changed();
+      });
+    const points = (art.mapping || {}).points || [];
+    const single = (q) => [
+      picked(
+        "Type",
+        types.map((t) => [t.key, t.label]),
+        q,
+        "type",
+      ),
+      typed("Question", q, "prompt", 4),
+      ...q.options.map((o) => typed(`Choice ${o.key}`, o, "text", 2)),
+      picked(
+        "Correct choice",
+        KEYS.map((k) => [k, k]),
+        q,
+        "answer_key",
+      ),
+      typed("Explanation", q, "explanation", 4),
+    ];
+    const written = (q) => {
+      const words = (rules[q.kind] || {}).command_words || [];
+      return [
+        ...(words.length > 1
+          ? [
+              picked(
+                "Command word",
+                words.map((w) => [w, w]),
+                q,
+                "command_word",
+              ),
+            ]
+          : []),
+        typed("Question", q, "prompt", 4),
+        ...q.answer_guide.rows.map((r) =>
+          lines(
+            r.marks === null ? skill(r.skill) : `${skill(r.skill)}, ${r.marks} marks`,
+            r.points,
+            (list) => (r.points = list),
+          ),
+        ),
+        lines("Notes for marking", q.answer_guide.notes || [], (list) => {
+          if (list.length) q.answer_guide.notes = list;
+          else delete q.answer_guide.notes;
+        }),
+      ];
+    };
+    // single-answer questions are shown first on the page, so each sort moves only among its own
+    const beside = (i, step) => {
+      const j = i + step;
+      return value[j] && (value[j].kind === "mcq") === (value[i].kind === "mcq");
+    };
+    const move = (i, step) => redraw(value.splice(i + step, 0, ...value.splice(i, 1)));
+    const items = value.map((q, i) =>
+      group(
+        `Question ${i + 1}: ${(kinds[q.kind] || {}).label || q.kind}`,
+        ...(q.kind === "mcq" ? single(q) : written(q)),
+        ...(points.length
+          ? [
+              picked(
+                "Spec point",
+                [["", "Not set"], ...points.map((p) => [p, cur.pointText(p) || p])],
+                q,
+                "point",
+              ),
+            ]
+          : []),
+        tools(
+          button("Move up", () => move(i, -1), !beside(i, -1)),
+          button("Move down", () => move(i, 1), !beside(i, 1)),
+          button("Remove question", () => redraw(value.splice(i, 1)), value.length === 1),
+        ),
+      ),
+    );
+
+    const add = (kind) => {
+      const id = `q${1 + Math.max(0, ...value.map((q) => Number(q.id.slice(1)) || 0))}`;
+      const about = rules[kind];
+      const q =
+        kind === "mcq"
+          ? {
+              id,
+              kind,
+              type: "knowledge",
+              prompt: "",
+              options: KEYS.map((key) => ({ key, text: "" })),
+              answer_key: KEYS[0],
+              explanation: "",
+            }
+          : {
+              id,
+              kind,
+              command_word: about.command_words[0],
+              prompt: "",
+              answer_guide: {
+                rows: about.skills.map((s) => ({
+                  skill: s,
+                  marks: about.split ? about.split.find((p) => p.skill === s).marks : null,
+                  points: [],
+                })),
+              },
+            };
+      const after = value.map((x) => x.kind).lastIndexOf("mcq") + 1;
+      redraw(value.splice(kind === "mcq" ? after : value.length, 0, q));
+    };
+    let wanted = "mcq";
+    // without the rules (an older publish) only single-answer questions can be built
+    const sorts = Object.entries(kinds)
+      .filter(([key]) => key === "mcq" || rules[key])
+      .map(([key, k]) => [key, k.label]);
+    const count = (kind) => value.filter((q) => q.kind === kind).length;
+    const unusual = Object.keys(kinds).some((k) => count(k) !== (USUAL[k] || 0));
+    const usual = Object.entries(USUAL)
+      .map(([k, n]) => `${n} \u00d7 ${(kinds[k] || {}).label || k}`)
+      .join(", ");
+    return [
+      ...items,
+      group(
+        "Add a question",
+        choice("Sort", sorts, wanted, (v) => (wanted = v)),
+        tools(button("Add it", () => add(wanted))),
+      ),
+      ...(unusual
+        ? [note(`The usual set is ${usual}. You can still publish a different one.`)]
+        : []),
+    ];
+  },
+
   chain(ctx, art, field, value, changed, redraw, lists) {
     const concepts = lists.concepts;
     const terms = lists.key_terms.map((t) => t.term);
@@ -460,12 +636,15 @@ export function openEditor(ctx, id, which) {
     points: "Edit the points box",
     chain: "Edit the chain",
     evaluation: "Edit the evaluation",
+    questions: "Edit the questions",
   };
   const hints = {
     summary: "Leave a blank line between paragraphs.",
     points: "",
     chain: "Highlights and diagrams move with their step.",
     evaluation: "Start each point with \u201cIt depends on\u201d and the general factor.",
+    questions:
+      "Marks follow the exam\u2019s split. Check any calculation yourself: it is not recalculated.",
   };
   const dialog = document.createElement("dialog");
   dialog.className = "editor no-print";

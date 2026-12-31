@@ -398,8 +398,9 @@ export function renderTeacherBar(ctx, art) {
           '<button class="btn" data-edit="evaluation">Edit evaluation</button>'
         : "") +
       (drafts.get(art.id, "questions")
-        ? '<button class="btn" id="undoqs">Undo new questions</button>'
+        ? '<button class="btn" id="undoqs">Undo question changes</button>'
         : "") +
+      (art.questions ? '<button class="btn" data-edit="questions">Edit questions</button>' : "") +
       '<button class="btn" id="copybtn">Copy for lesson</button><button class="btn" id="tprint">Print</button>' +
       '<button class="btn" id="hand-q">Handout: questions</button><button class="btn" id="hand-a">Handout: with answers</button>';
   }

@@ -106,6 +106,9 @@ export async function loadArticle(id) {
   return isTeacher() ? drafts.applyTo(applyReview(articleCache.get(id))) : articleCache.get(id);
 }
 
+// How each sort of question is built (command words, skills and marks), sent only in the encrypted teacher index.
+export const questionRules = () => state.teacherIndex.question_rules || {};
+
 // Every key term used anywhere, for the teacher to search: {lower-case term: {term, definition}}.
 export async function termBank() {
   const bank = new Map();
