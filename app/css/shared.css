@@ -774,3 +774,10 @@ header.hero .meta {
 .tagpage h1 {
   margin-bottom: 0.75rem;
 }
+
+.privacy p {
+  max-width: 40rem;
+}
+footer.site a {
+  color: inherit;
+}

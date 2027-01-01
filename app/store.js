@@ -2,6 +2,7 @@
 // encrypted. It knows nothing about the economics inside them.
 import { deriveKey, decryptJson } from "./crypto.js";
 import * as drafts from "./drafts.js";
+import { setCounting } from "./analytics.js";
 import * as suggestions from "./suggestions.js";
 
 export const SUPPORTED_CONTRACT = ["0.1", "0.2", "0.3", "0.4", "0.5"]; // major.minor versions this app can display
@@ -59,6 +60,8 @@ export async function teacherLogin(password) {
   const key = await deriveKey(password, info);
   const index = await decryptJson(key, await getJson("teacher/index.enc"));
   state.teacherKey = key;
+  // Teachers are not counted, so this device stops being counted after they log out too (see analytics.js).
+  setCounting(false);
   state.teacherIndex = index;
   articleCache.clear();
   records = null;

@@ -1,5 +1,6 @@
 // The practice section. Every label, mark total, skill name, answer-box size and marking-level table comes from the
 // curriculum config (looked up by the question's kind, or by label key). No wording about marking is written in this file.
+import { countAction } from "../analytics.js";
 import { announce, esc, plural } from "../util.js";
 import { loadProgress, saveProgress } from "../progress.js";
 
@@ -191,6 +192,7 @@ export default {
 
     // ---- Single-answer questions: one at a time, with a way back, a review at the end and a retry for misses.
     const picks = qs.map(() => null);
+    const answered = new Set();
     let queue = null; // while retrying the missed ones: the question numbers still to answer
     const bar = [...root.querySelectorAll(".mprog li")];
     const result = root.querySelector("#mcqresult");
@@ -232,6 +234,7 @@ export default {
       q.querySelector(".explain").hidden = true;
     };
     const finish = () => {
+      countAction(`mcq-finished/${art.id}`);
       qs.forEach((q) => {
         q.hidden = true;
       });
@@ -292,6 +295,12 @@ export default {
         const pick = chosen[n],
           ans = q.dataset.answer;
         picks[n] = pick;
+        // the first answer to each question only: a retry says little about how hard it is
+        const item = `${art.id}/q${n + 1}`;
+        if (!answered.has(item)) {
+          answered.add(item);
+          countAction(`mcq/${pick === ans ? "right" : "wrong"}/${item}`);
+        }
         q.querySelectorAll(".opt").forEach((o) => {
           o.setAttribute("aria-disabled", "true");
           o.classList.remove("sel");
@@ -375,6 +384,7 @@ export default {
       refresh();
       btn.onclick = () => {
         target.hidden = !target.hidden;
+        if (!target.hidden) countAction(`answer-guide/${art.id}/${id}`);
         btn.textContent = target.hidden ? showText : hideText;
       };
 

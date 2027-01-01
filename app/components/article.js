@@ -2,6 +2,7 @@
 import { BLOCKS } from "../blocks/index.js";
 import { heroHtml, aboutHtml, mountHero } from "./hero.js";
 import { drawGlobe } from "../motion.js";
+import { countAction } from "../analytics.js";
 import { readSections } from "../reader.js";
 import { articleHref, homeHref } from "../router.js";
 import { esc, jumpToSection } from "../util.js";
@@ -67,6 +68,7 @@ function foldSections(app, art, ctx, parts) {
     };
     btn.onclick = () => {
       f.set(body.hidden);
+      if (!body.hidden) countAction(`section/${sec.id.replace("sec-", "")}/${art.id}`);
       app.dispatchEvent(new Event("foldchange"));
     };
     sec.classList.add("folded");
@@ -202,6 +204,8 @@ export async function renderArticle(ctx, id) {
   document.getElementById("printbtn").onclick = () => window.print();
   foldSections(app, art, ctx, parts);
   mountHero(app, art, ctx);
+  const full = app.querySelector("header.hero a.btn.primary");
+  if (full) full.addEventListener("click", () => countAction(`read-full/${art.id}`));
   watchSections(app);
   parts.forEach((p) => p.b.mount && p.b.mount(app, art, ctx));
   readSections(app);

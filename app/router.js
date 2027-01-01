@@ -19,6 +19,7 @@ export function currentRoute() {
   const theory = /^#\/t\/([a-z0-9-]+)$/.exec(location.hash);
   if (theory) return { name: "theory", id: theory[1] };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };
+  if (/^#\/privacy\/?$/.test(location.hash)) return { name: "privacy" };
   // "#/login" is the teacher login; "#/login/records/<id>" goes on to that teacher page afterwards.
   const login = /^#\/login(?:\/((?:teacher|records)(?:\/[^/]+)?))?\/?$/.exec(location.hash);
   if (login) return { name: "login", ...(login[1] ? { next: "#/" + login[1] } : {}) };
@@ -50,6 +51,10 @@ export function topicsHref() {
 
 export function tagHref(id) {
   return "#/topics/" + id;
+}
+
+export function privacyHref() {
+  return "#/privacy";
 }
 
 export function digestHref() {
