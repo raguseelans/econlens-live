@@ -11,6 +11,7 @@ import { renderTeacherBar } from "./components/teacher.js";
 import { renderHome } from "./components/home.js";
 import { renderArticle } from "./components/article.js";
 import { renderTopics } from "./components/topics.js";
+import { renderTagPage } from "./components/tagpage.js";
 import { renderTheoryPage } from "./components/theorypage.js";
 import { renderDigest } from "./components/digest.js";
 import { renderRecords } from "./components/records.js";
@@ -46,7 +47,10 @@ async function render(force) {
     if (route.sec) jumpToSection(route.sec);
     return;
   }
-  const published = !store.isTeacher() && store.state.index.articles.some((e) => e.id === route.id);
+  const published =
+    route.name === "tag"
+      ? Object.hasOwn(store.state.tags, route.id)
+      : !store.isTeacher() && store.state.index.articles.some((e) => e.id === route.id);
   const address = tidyAddress(route, published);
   if (address) history.replaceState(history.state, "", address);
   document.body.dataset.colour = "";
@@ -61,6 +65,7 @@ async function render(force) {
     shown = route.id;
   } else if (route.name === "theory") await renderTheoryPage(ctx, route.id);
   else if (route.name === "topics") renderTopics(ctx);
+  else if (route.name === "tag") await renderTagPage(ctx, route.id);
   else if (route.name === "login") renderLogin(ctx);
   else if (route.name === "digest") renderDigest(ctx);
   else if (route.page === "suggestions") {

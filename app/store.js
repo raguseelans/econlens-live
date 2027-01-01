@@ -10,6 +10,7 @@ const REVIEW_KEY = "econlens-review";
 export const state = {
   config: null,
   index: null, // public index
+  tags: {}, // the tags that have a page, with the approved articles that use each
   teacherKey: null, // set after login
   teacherIndex: null, // every article, including pending and flagged
   review: readReview(), // teacher changes not yet applied to the database
@@ -26,9 +27,10 @@ async function getJson(path) {
 }
 
 export async function init() {
-  const [config, index] = await Promise.all([
+  const [config, index, tags] = await Promise.all([
     getJson("config/curriculum.json"),
     getJson("content/index.json"),
+    getJson("content/tags.json"),
   ]);
   const major = String(index.contract_version).split(".").slice(0, 2).join(".");
   if (!SUPPORTED_CONTRACT.includes(major)) {
@@ -38,6 +40,7 @@ export async function init() {
   }
   state.config = config;
   state.index = index;
+  state.tags = tags.tags;
 }
 
 export const isTeacher = () => !!state.teacherKey;

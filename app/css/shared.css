@@ -736,3 +736,41 @@ header.hero .meta {
     min-height: 0;
   }
 }
+
+/* Tags: on an article's theory section and on the tag pages */
+.tagrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tagrow > span {
+  font-weight: 600;
+}
+.tagrow a.chip {
+  text-decoration: none;
+}
+.tagrow a.chip:hover {
+  text-decoration: underline;
+}
+.tagpage .tagdef {
+  font-size: 1.15rem;
+  max-width: 40rem;
+}
+.tagpage h2 {
+  margin-top: 2rem;
+}
+.tagarticles {
+  list-style: none;
+  padding: 0;
+}
+.tagarticles li {
+  margin-bottom: 1rem;
+}
+.tagarticles a {
+  display: block;
+  font-size: 1.1rem;
+}
+.tagpage h1 {
+  margin-bottom: 0.75rem;
+}

@@ -1,4 +1,5 @@
 import { emphasise, esc } from "../util.js";
+import { tagHref } from "../router.js";
 import { theoryForChain } from "../theory-match.js";
 import { attachPopovers } from "../popover.js";
 import { diagramHtml, mountDiagrams } from "../diagrams/index.js";
@@ -81,7 +82,17 @@ export default {
         ? ctx.cur.label(n.length === 1 ? "tile_step_one" : "tile_steps", { n: n.join(", ") })
         : "";
     };
-    let html = "";
+    const tags = (art.concepts || []).filter((id) => Object.hasOwn(ctx.store.state.tags, id));
+    let html = tags.length
+      ? `<p class="tagrow"><span>${L("tags_heading")}</span>` +
+        tags
+          .map(
+            (id) =>
+              `<a class="chip" href="${tagHref(id)}">${esc(ctx.store.state.tags[id].name)}</a>`,
+          )
+          .join("") +
+        "</p>"
+      : "";
     if ((t.concepts || []).length) {
       html +=
         `<h3>${L("concepts_heading")}</h3><ul class="tiles">` +

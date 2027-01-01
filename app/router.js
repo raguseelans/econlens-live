@@ -7,6 +7,11 @@ export function currentRoute() {
   const at = own && /^(?:#|#(sec-[\w-]+))?$/.exec(location.hash);
   if (at)
     return { name: "article", id: decodeURIComponent(own[1]), ...(at[1] ? { sec: at[1] } : {}) };
+  // "/topics/<id>/" is a tag's own page; "#/topics/<id>" is the same page.
+  const tagPath = /^\/topics\/([a-z0-9-]+)\/(?:index\.html)?$/.exec(location.pathname || "");
+  if (tagPath && location.hash.length < 2) return { name: "tag", id: tagPath[1] };
+  const tag = /^#\/topics\/([a-z0-9-]+)$/.exec(location.hash);
+  if (tag) return { name: "tag", id: tag[1] };
   // "#/a/<id>" is an article; "#/a/<id>/sec-<name>" is the same article, scrolled to one of its sections.
   const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+))?$/.exec(location.hash);
   if (art)
@@ -43,6 +48,10 @@ export function topicsHref() {
   return "#/topics";
 }
 
+export function tagHref(id) {
+  return "#/topics/" + id;
+}
+
 export function digestHref() {
   return "#/digest";
 }
@@ -75,7 +84,12 @@ export function tidyAddress(route, published) {
   let want = null;
   if (route.name === "article" && published && !route.sec)
     want = `/a/${encodeURIComponent(route.id)}/`;
-  else if (location.pathname.startsWith("/a/") && location.hash.startsWith("#/") && !route.sec)
+  else if (route.name === "tag" && published) want = `/topics/${route.id}/`;
+  else if (
+    /^\/(a|topics)\//.test(location.pathname) &&
+    location.hash.startsWith("#/") &&
+    !route.sec
+  )
     want = "/" + location.hash;
   return want && want !== now ? want : null;
 }
