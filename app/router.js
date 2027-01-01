@@ -13,9 +13,13 @@ export function currentRoute() {
   const tag = /^#\/topics\/([a-z0-9-]+)$/.exec(location.hash);
   if (tag) return { name: "tag", id: tag[1] };
   // "#/a/<id>" is an article; "#/a/<id>/sec-<name>" is the same article, scrolled to one of its sections.
-  const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+))?$/.exec(location.hash);
-  if (art)
-    return { name: "article", id: decodeURIComponent(art[1]), ...(art[2] ? { sec: art[2] } : {}) };
+  const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+|hw-[\w-]+))?$/.exec(location.hash);
+  if (art) {
+    const route = { name: "article", id: decodeURIComponent(art[1]) };
+    if (art[2]?.startsWith("hw-")) route.hw = art[2].slice(3);
+    else if (art[2]) route.sec = art[2];
+    return route;
+  }
   const theory = /^#\/t\/([a-z0-9-]+)$/.exec(location.hash);
   if (theory) return { name: "theory", id: theory[1] };
   if (/^#\/topics\/?$/.test(location.hash)) return { name: "topics" };

@@ -53,7 +53,7 @@ async function render(force) {
     history.replaceState(history.state, "", route.next || teacherHref());
     route = currentRoute();
   }
-  if (!force && route.name === "article" && shown === route.id) {
+  if (!force && !route.hw && route.name === "article" && shown === route.id) {
     if (route.sec) jumpToSection(route.sec);
     return;
   }

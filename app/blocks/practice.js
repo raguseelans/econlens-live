@@ -3,6 +3,8 @@
 import { countAction } from "../analytics.js";
 import { announce, esc, plural } from "../util.js";
 import { loadProgress, saveProgress } from "../progress.js";
+import { isLocked, newHomework, unlock } from "../homework.js";
+import { currentRoute } from "../router.js";
 
 // A written answer unlocks the guide once it has this many words (or the student says they wrote it on paper).
 const MIN_WORDS = 8;
@@ -81,6 +83,15 @@ function levelsHtml(kind, cur) {
   );
 }
 
+// What to do to score higher, for the level a student picked. Empty where the curriculum gives no steps.
+function nextHtml(table, level, cur) {
+  const found = table.levels.find((l) => l.level === level);
+  const steps = level === 0 ? table.zero_next : found && found.next;
+  if (!steps) return "";
+  const top = level === table.levels[table.levels.length - 1].level;
+  return `<b>${esc(cur.label(top ? "next_top" : "next_up"))}</b>${list(steps)}`;
+}
+
 // After reading the guide a student can enter their own mark and pick the level their answer matches.
 function selfScoreHtml(q, kind, cur) {
   const total = kind.total_marks;
@@ -94,12 +105,58 @@ function selfScoreHtml(q, kind, cur) {
             `<label class="tick"><input type="radio" name="lvl-${esc(q.id)}-${ti}" data-lv="${esc(q.id)}" data-t="${ti}" value="${lv}"><span>${esc(lv === 0 ? cur.label("zero_marks") : cur.label("level_heading", { level: lv, min: t.levels.find((l) => l.level === lv).marks[0], max: t.levels.find((l) => l.level === lv).marks[1] }))}</span></label>`,
         )
         .join("") +
-      "</fieldset>";
+      `<div class="nextstep" data-next="${esc(q.id)}" data-t="${ti}" aria-live="polite" hidden></div></fieldset>`;
   });
   return html + "</div>";
 }
 
-function writtenHtml(q, cur) {
+// Students: a weaker paragraph to improve, and the stronger one once they have judged their own answer.
+function improveHtml(q, cur) {
+  if (!q.improve) return "";
+  const m = q.improve;
+  return (
+    `<div class="improve no-print" data-improve="${esc(q.id)}"><h4>${esc(cur.label("improve_heading"))}</h4>` +
+    `<h5>${esc(cur.label("improve_weak"))}</h5><blockquote class="model-text">${esc(m.weak)}</blockquote>` +
+    `<label for="imp-${esc(q.id)}">${esc(cur.label("improve_prompt"))}</label><textarea class="attempt" id="imp-${esc(q.id)}"></textarea>` +
+    `<p class="hint">${esc(cur.label("improve_locked"))}</p>` +
+    `<button type="button" class="btn" disabled>${esc(cur.label("improve_show"))}</button>` +
+    `<div class="stronger" hidden><h5>${esc(cur.label("improve_stronger"))}</h5><blockquote class="model-text">${esc(m.stronger)}</blockquote>` +
+    `<h5>${esc(cur.label("improve_changes"))}</h5>${list(m.changes)}</div></div>`
+  );
+}
+
+// Teachers: the full model answer, each part with why it works, and the homework link.
+function modelHtml(q, cur) {
+  const m = q.model_answer;
+  if (!m) return "";
+  return (
+    `<div class="improve no-print"><h4>${esc(cur.label("model_heading"))}</h4><p class="note">${esc(cur.label(m.checked ? "model_checked" : "model_unchecked"))}</p>` +
+    m.full
+      .map(
+        (p) =>
+          `<h5>${esc(p.move)}</h5><blockquote class="model-text">${esc(p.text)}</blockquote><p class="note">${esc(p.why)}</p>`,
+      )
+      .join("") +
+    `<h4>${esc(cur.label("improve_heading"))}</h4><h5>${esc(cur.label("improve_weak"))}</h5><blockquote class="model-text">${esc(m.improve.weak)}</blockquote>` +
+    `<h5>${esc(cur.label("improve_stronger"))}</h5><blockquote class="model-text">${esc(m.improve.stronger)}</blockquote>${list(m.improve.changes)}</div>`
+  );
+}
+
+function homeworkHtml(q, cur, teacher, locked) {
+  if (teacher)
+    return (
+      `<div class="homework no-print"><button type="button" class="btn" data-sethw>${esc(cur.label("hw_set"))}</button>` +
+      '<div class="hwout" hidden></div></div>'
+    );
+  if (!locked) return "";
+  return (
+    `<form class="homework no-print"><p>${esc(cur.label("hw_locked"))}</p>` +
+    `<label>${esc(cur.label("hw_enter"))} <input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> ` +
+    `<button type="submit" class="btn">${esc(cur.label("hw_unlock"))}</button><p class="hint" role="status"></p></form>`
+  );
+}
+
+function writtenHtml(q, cur, teacher, locked) {
   const kind = cur.kind(q.kind);
   const big = kind.answer_size === "large";
   return (
@@ -109,7 +166,9 @@ function writtenHtml(q, cur) {
     `<p class="hint no-print" id="hint-${esc(q.id)}" data-hint="${esc(q.id)}"></p>` +
     `<div class="revealrow no-print"><button type="button" class="btn reveal" data-target="ans-${esc(q.id)}" data-attempt="${esc(q.id)}">${esc(cur.label("reveal_show"))}</button>` +
     `<button type="button" class="btn paper" data-paper="${esc(q.id)}">${esc(cur.label("on_paper"))}</button></div>` +
-    `<div class="answer" id="ans-${esc(q.id)}" hidden>${guideHtml(q, cur)}${levelsHtml(kind, cur)}${selfScoreHtml(q, kind, cur)}</div></div>`
+    homeworkHtml(q, cur, teacher, locked) +
+    // While locked the guide is not put on the page at all, so printing cannot show it either.
+    `<div class="answer" id="ans-${esc(q.id)}" hidden>${locked ? "" : guideHtml(q, cur) + levelsHtml(kind, cur) + selfScoreHtml(q, kind, cur) + (teacher ? modelHtml(q, cur) : improveHtml(q, cur))}</div></div>`
   );
 }
 
@@ -131,7 +190,9 @@ export default {
   render(art, ctx) {
     const qs = art.questions || [];
     if (!qs.length) return "";
-    const cur = ctx.cur;
+    const cur = ctx.cur,
+      teacher = ctx.isTeacher(),
+      locked = !teacher && isLocked(art.id, currentRoute().hw);
     const mcqs = qs.filter((q) => q.kind === "mcq");
     let html = "";
     if (mcqs.length) {
@@ -147,7 +208,7 @@ export default {
     }
     html += qs
       .filter((q) => q.kind !== "mcq")
-      .map((q) => writtenHtml(q, cur))
+      .map((q) => writtenHtml(q, cur, teacher, locked))
       .join("");
     return `<section id="sec-practice"><h2>${esc(cur.label("practice_heading"))}</h2><p class="pprog no-print" id="pprog" hidden></p>${html}</section>`;
   },
@@ -168,7 +229,9 @@ export default {
       marks: saved.marks || {},
       levels: saved.levels || {},
       mcqDone: !!saved.mcqDone,
+      improve: saved.improve || {},
     };
+    const locked = !teacher && isLocked(art.id, currentRoute().hw);
     let canSave = !teacher;
     const persist = () => {
       if (canSave) canSave = saveProgress(art.id, mem);
@@ -367,6 +430,8 @@ export default {
           : cur.label("words_to_unlock", { n: wordCount(box.value), min: MIN_WORDS });
         if (ready && !wasReady && !teacher && target.hidden) announce(cur.label("ready_to_unlock"));
         wasReady = ready;
+        // Homework lock: no way to the guide until the code is entered.
+        if (locked) btn.hidden = paper.hidden = hint.hidden = true;
       };
       box.oninput = () => {
         mem.drafts[id] = box.value;
@@ -382,11 +447,68 @@ export default {
         btn.focus();
       };
       refresh();
+      const homework = target.parentElement.querySelector(".homework");
+      if (homework && teacher) {
+        const out = homework.querySelector(".hwout");
+        homework.querySelector("[data-sethw]").onclick = async () => {
+          const made = await newHomework(art.id);
+          out.innerHTML = "";
+          for (const [key, value] of [
+            ["hw_link", made.link],
+            ["hw_code", made.code],
+          ]) {
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            input.type = "text";
+            input.readOnly = true;
+            input.value = value;
+            input.dataset.made = key;
+            input.onfocus = () => input.select();
+            label.append(cur.label(key), input);
+            out.append(label);
+          }
+          const note = document.createElement("p");
+          note.className = "note";
+          note.textContent = cur.label("hw_note");
+          out.append(note);
+          out.hidden = false;
+        };
+      } else if (homework) {
+        homework.onsubmit = async (event) => {
+          event.preventDefault();
+          const code = homework.querySelector("input").value;
+          // Drafts are saved as they are typed, so reloading keeps them.
+          if (await unlock(art.id, code, currentRoute().hw)) location.reload();
+          else homework.querySelector(".hint").textContent = cur.label("hw_wrong");
+        };
+      }
+      const improve = target.querySelector(`[data-improve="${id}"]`);
+      const ready = () => {
+        if (!improve) return;
+        // Shorter questions have no levels to pick, so there is nothing to wait for.
+        const levels = target.querySelectorAll(`input[data-lv="${id}"]`);
+        const judged = !levels.length || [...levels].some((r) => r.checked);
+        improve.querySelector("button").disabled = !judged;
+        improve.querySelector(".hint").hidden = judged;
+      };
+      if (improve) {
+        const own = improve.querySelector("textarea");
+        own.value = mem.improve[id] || "";
+        own.oninput = () => {
+          mem.improve[id] = own.value;
+          persist();
+        };
+        improve.querySelector("button").onclick = () => {
+          improve.querySelector(".stronger").hidden = false;
+        };
+      }
       btn.onclick = () => {
         target.hidden = !target.hidden;
         if (!target.hidden) countAction(`answer-guide/${art.id}/${id}`);
         btn.textContent = target.hidden ? showText : hideText;
       };
+
+      if (locked) return; // the guide is not on the page
 
       // Self-marking: tick each point in the guide that the answer made.
       const boxes = [...target.querySelectorAll(`input[data-sm="${id}"]`)];
@@ -420,14 +542,26 @@ export default {
           persist();
         };
       }
+      const question = (art.questions || []).find((x) => x.id === id);
+      const tables = (question && cur.kind(question.kind).level_tables) || [];
+      const showNext = (r) => {
+        const box = target.querySelector(`[data-next="${id}"][data-t="${r.dataset.t}"]`);
+        const table = tables[+r.dataset.t];
+        box.innerHTML = nextHtml(table, +r.value, cur);
+        box.hidden = !box.innerHTML;
+      };
       mem.levels[id] = mem.levels[id] || {};
       target.querySelectorAll(`input[data-lv="${id}"]`).forEach((r) => {
         r.checked = String(mem.levels[id][r.dataset.t]) === r.value;
+        if (r.checked) showNext(r);
         r.onchange = () => {
+          ready();
+          showNext(r);
           mem.levels[id][r.dataset.t] = r.value;
           persist();
         };
       });
+      ready();
     });
     updateProgress();
   },

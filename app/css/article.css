@@ -382,6 +382,40 @@ ul.tight li::marker {
   font-size: 0.9rem;
   padding: 0 0.3rem;
 }
+.nextstep {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+}
+.nextstep ul {
+  margin: 0.3rem 0 0;
+}
+.improve {
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.model-text {
+  margin: 0.4rem 0 0.8rem;
+  padding: 0.2rem 0 0.2rem 0.9rem;
+  border-left: 3px solid var(--line);
+  /* a light deterrent to copying into homework; it does not prevent it */
+  user-select: none;
+}
+.homework {
+  margin-top: 0.8rem;
+  font-family: var(--sans);
+}
+.homework input {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.hwout label {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.6rem;
+}
 /* the figures behind a chart */
 .chartdata {
   margin-top: 0.8rem;
@@ -1078,4 +1112,13 @@ header.hero + nav.toc {
 .tp-source {
   font-size: 0.85rem;
   opacity: 0.75;
+}
+/* a single tick box in the teacher's editor: the box beside its words, not stretched */
+.editor label.tick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.editor label.tick input {
+  width: auto;
 }

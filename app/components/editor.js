@@ -108,6 +108,17 @@ function problems(field, value, published, values) {
         if (!q.explanation.trim()) out.push(`${at} needs an explanation.`);
       } else if (q.answer_guide.rows.some((r) => !r.points.length))
         out.push(`${at} needs at least one answer point for every skill.`);
+      const m = q.model_answer;
+      if (
+        m &&
+        [
+          ...m.full.flatMap((p) => [p.move, p.text, p.why]),
+          m.improve.weak,
+          m.improve.stronger,
+          m.improve.changes.join(""),
+        ].some((t) => !t.trim())
+      )
+        out.push(`${at}: the model answer has an empty box.`);
     });
   } else if (field === "chain") {
     const titled = value.filter((s) => s.title !== null).length;
@@ -783,7 +794,41 @@ const FORMS = {
           if (list.length) q.answer_guide.notes = list;
           else delete q.answer_guide.notes;
         }),
+        ...(q.model_answer ? [modelForm(q.model_answer)] : []),
       ];
+    };
+    const modelForm = (m) => {
+      const tick = document.createElement("label");
+      tick.className = "tick";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = m.checked;
+      box.onchange = () => {
+        m.checked = box.checked;
+        changed();
+      };
+      tick.append(box, " I have read this and it is right. Students may see the paragraph.");
+      return fold(
+        "Model answer",
+        note(
+          "Only teachers see the full answer. If you reword the question and leave this as it is, it is marked not checked.",
+        ),
+        tick,
+        ...m.full.map((p, i) =>
+          group(
+            `Part ${i + 1}`,
+            typed("What this part does", p, "move"),
+            typed("Answer", p, "text", 8),
+            typed("Why it works", p, "why", 3),
+          ),
+        ),
+        group(
+          "Paragraph students improve",
+          typed("Weaker paragraph", m.improve, "weak", 4),
+          typed("Improved paragraph", m.improve, "stronger", 8),
+          lines("The improvements", m.improve.changes, (list) => (m.improve.changes = list)),
+        ),
+      );
     };
     // single-answer questions are shown first on the page, so each sort moves only among its own
     const beside = (i, step) => {
