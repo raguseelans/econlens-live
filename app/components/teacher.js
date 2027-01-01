@@ -107,7 +107,14 @@ export function pieces(ctx, field, value) {
     return [
       value.title,
       ...(value.facts || []).map((f) => `${f.value}: ${f.label}`),
-      ...["chart", "share", "bars", "trend"].filter((k) => value[k]).map((k) => value[k].title),
+      ...["chart", "share", "bars"].filter((k) => value[k]).map((k) => value[k].title),
+      ...[value.trend, ...(value.more_trends || [])]
+        .filter(Boolean)
+        .map((c) =>
+          c.official
+            ? `Official chart: ${c.official.keys.join(", ")} from ${c.official.start}`
+            : c.title,
+        ),
     ];
   if (field === "questions")
     return value.map((q) =>

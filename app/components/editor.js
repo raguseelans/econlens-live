@@ -529,13 +529,58 @@ const FORMS = {
       if (left.length) value.trend = left[0];
       if (left.length > 1) value.more_trends = left.slice(1);
     };
+    // Chooses official series for a chart. Only the choice is kept: the figures are downloaded when it is published.
+    const catalogue = ctx.store.officialSeries();
+    const year = new Date().getFullYear();
+    const picker = (heading, action, use) => {
+      let first = catalogue[0].key,
+        second = "",
+        start = year - 5;
+      const named = (list) => list.map((s) => [s.key, `${s.area}: ${s.label} (${s.unit})`]);
+      const unit = (key) => catalogue.find((s) => s.key === key).unit;
+      const beside = document.createElement("div");
+      const offer = () => {
+        second = "";
+        const others = catalogue.filter((s) => s.key !== first && s.unit === unit(first));
+        beside.replaceChildren(
+          choice("Compare with (same unit)", [["", "Nothing"], ...named(others)], second, (v) => {
+            second = v;
+          }),
+        );
+      };
+      const box = fold(
+        heading,
+        choice("Series", named(catalogue), first, (v) => {
+          first = v;
+          offer();
+        }),
+        beside,
+        input("First year", String(start), (v) => (start = Number(v))),
+        tools(
+          button(action, () => {
+            const keys = second ? [first, second] : [first];
+            use({ origin: "official", official: { keys, start } });
+          }),
+        ),
+      );
+      offer();
+      return box;
+    };
+    const chosen = (t) =>
+      t.official.keys
+        .map((k) => (catalogue.find((s) => s.key === k) || { label: k }).label)
+        .join(" and ");
+
     lines.forEach((t, i) => {
       const official = t.origin === "official";
       const own = official
         ? [
+            note(`Official figures: ${chosen(t)}.`),
             amount("First year", t.official, "start"),
             note(
-              "These figures are downloaded from the source and cannot be typed. A new first year shows after you publish.",
+              t.series
+                ? "They are downloaded from the source and cannot be typed. A new first year shows after you publish."
+                : "This chart appears after you publish, when its figures are downloaded.",
             ),
           ]
         : [
@@ -569,10 +614,27 @@ const FORMS = {
           "Line chart",
           typed("Title", t, "title"),
           ...own,
+          ...(catalogue.length
+            ? [
+                picker("Swap for official figures", "Use these figures", (chart) => {
+                  if (value.trend === t) value.trend = chart;
+                  else value.more_trends = [chart];
+                  redraw();
+                }),
+              ]
+            : []),
           tools(button("Remove this chart", () => redraw(drop(i)))),
         ),
       );
     });
+    if (catalogue.length && lines.length < 2)
+      out.push(
+        picker("Add a line chart from official figures", "Add this chart", (chart) => {
+          if (value.trend) value.more_trends = [chart];
+          else value.trend = chart;
+          redraw();
+        }),
+      );
     return out;
   },
 

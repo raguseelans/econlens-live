@@ -112,6 +112,9 @@ export async function loadArticle(id) {
 // How each sort of question is built (command words, skills and marks), sent only in the encrypted teacher index.
 export const questionRules = () => state.teacherIndex.question_rules || {};
 
+// The official series a chart can be drawn from, also sent only in the encrypted teacher index.
+export const officialSeries = () => state.teacherIndex.official_series || [];
+
 // Every key term used anywhere, for the teacher to search: {lower-case term: {term, definition}}.
 export async function termBank() {
   const bank = new Map();
