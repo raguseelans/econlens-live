@@ -5,6 +5,7 @@
 // there to help while typing: backend/edits.py checks them again before anything is saved.
 import { esc } from "../util.js";
 import * as drafts from "../drafts.js";
+import { trendChart, trendLegend, trendSeries } from "../charts/trend.js";
 import { newCopying, newFigures } from "../factcheck.js";
 
 const ABOUT_SOURCE = /\b(?:the|this) (?:news )?article\b(?!\s+\d)/gi;
@@ -30,6 +31,22 @@ const POINTS = { min: 3, max: 4, label: 40 };
 const MARKS = { max: 4, words: 8 };
 // How many of each the page can draw (the limits in contract/article.schema.json).
 const ROWS = { facts: [2, 4], chart: [2, 6], share: [2, 8], bars: [2, 5] };
+// The series a pasted Our World in Data chart address asks for, as backend/series.py names them.
+export function owidKeys(link) {
+  const found = link
+    .trim()
+    .match(/^https:\/\/ourworldindata\.org\/grapher\/([a-z0-9-]+)\?(?:[^#]*&)?country=([^&#]+)/);
+  if (!found) return [];
+  let codes;
+  try {
+    codes = decodeURIComponent(found[2]).split("~").filter(Boolean);
+  } catch {
+    return [];
+  }
+  if (!codes.length || codes.length > 3 || !codes.every((c) => /^([A-Z]{3}|OWID_[A-Z_]+)$/.test(c)))
+    return [];
+  return codes.map((code) => `owid:${found[1]}:${code}`);
+}
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
@@ -568,8 +585,18 @@ const FORMS = {
     };
     const chosen = (t) =>
       t.official.keys
-        .map((k) => (catalogue.find((s) => s.key === k) || { label: k }).label)
+        .map((k) => {
+          const known = catalogue.find((s) => s.key === k);
+          const [source, chart, code] = k.split(":");
+          if (known) return known.label;
+          return source === "owid" ? `Our World in Data, ${chart} (${code})` : k;
+        })
         .join(" and ");
+    const put = (chart) => {
+      if (value.trend) value.more_trends = [chart];
+      else value.trend = chart;
+      redraw();
+    };
 
     lines.forEach((t, i) => {
       const official = t.origin === "official";
@@ -628,13 +655,55 @@ const FORMS = {
       );
     });
     if (catalogue.length && lines.length < 2)
+      out.push(picker("Add a line chart from official figures", "Add this chart", put));
+    // Charts suggested when the article was processed, already downloaded, and any chart pasted by its link.
+    const room = lines.length < 2;
+    const same = (a, b) => JSON.stringify(a.official) === JSON.stringify(b.official);
+    const ideas = ((art.visuals || {}).ideas || []).filter(
+      (idea) => !lines.some((t) => same(t, idea.trend)),
+    );
+    if (ideas.length)
       out.push(
-        picker("Add a line chart from official figures", "Add this chart", (chart) => {
-          if (value.trend) value.more_trends = [chart];
-          else value.trend = chart;
-          redraw();
-        }),
+        group(
+          "Suggested from Our World in Data and other sources",
+          ...ideas.map((idea) => {
+            const drawn = trendSeries(idea.trend);
+            const preview = document.createElement("div");
+            preview.innerHTML = trendLegend(drawn) + trendChart(idea.trend, drawn, true);
+            return group(
+              idea.trend.title,
+              note(idea.why),
+              preview,
+              note(idea.trend.caption),
+              tools(button("Add beside the chart", () => put(copy(idea.trend)), !room)),
+            );
+          }),
+          ...(room ? [] : [note("Remove a line chart first: a page holds two.")]),
+        ),
       );
+    if (room) {
+      let link = "",
+        first = year - 15;
+      const why = note("");
+      out.push(
+        fold(
+          "Add a chart from an Our World in Data link",
+          note("On their site, choose up to three countries, then copy the address of the page."),
+          input("Chart address", "", (v) => (link = v)),
+          input("First year", String(first), (v) => (first = Number(v))),
+          tools(
+            button("Add this chart", () => {
+              const keys = owidKeys(link);
+              if (keys.length) put({ origin: "official", official: { keys, start: first } });
+              else
+                why.textContent =
+                  "That is not a chart address with one to three countries chosen, such as ourworldindata.org/grapher/life-expectancy?country=GBR~USA";
+            }),
+          ),
+          why,
+        ),
+      );
+    }
     return out;
   },
 
