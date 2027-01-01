@@ -82,13 +82,12 @@ export default {
         ? ctx.cur.label(n.length === 1 ? "tile_step_one" : "tile_steps", { n: n.join(", ") })
         : "";
     };
-    const tags = (art.concepts || []).filter((id) => Object.hasOwn(ctx.store.state.tags, id));
+    const tags = (art.concepts || []).filter((id) => Object.hasOwn(ctx.store.tags(), id));
     let html = tags.length
       ? `<p class="tagrow"><span>${L("tags_heading")}</span>` +
         tags
           .map(
-            (id) =>
-              `<a class="chip" href="${tagHref(id)}">${esc(ctx.store.state.tags[id].name)}</a>`,
+            (id) => `<a class="chip" href="${tagHref(id)}">${esc(ctx.store.tags()[id].name)}</a>`,
           )
           .join("") +
         "</p>"

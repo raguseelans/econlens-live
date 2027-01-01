@@ -1,12 +1,12 @@
-// A tag's own page: what the term means, the articles that use it and the tags near it. It lists approved
-// articles only, in the teacher view too.
+// A tag's own page: what the term means, the articles that use it and the tags near it. Students see approved
+// articles only; a teacher also sees the ones not yet published, marked with their status.
 import { articleHref, homeHref, tagHref } from "../router.js";
 import { esc, fmtDate } from "../util.js";
 
 export async function renderTagPage(ctx, id) {
   const { cur, store } = ctx,
     app = document.getElementById("app"),
-    tags = store.state.tags,
+    tags = store.tags(),
     back = `<p><a href="${homeHref()}">&larr; ${esc(cur.label("nav_home"))}</a></p>`;
   document.body.dataset.colour = "";
   ctx.renderTeacherBar(null);
@@ -16,9 +16,7 @@ export async function renderTagPage(ctx, id) {
   }
   const tag = tags[id];
   const theory = await store.loadTheory(id).catch(() => null);
-  const articles = tag.articles
-    .map((a) => store.state.index.articles.find((e) => e.id === a))
-    .filter(Boolean);
+  const articles = tag.articles.map((a) => store.entries().find((e) => e.id === a)).filter(Boolean);
   app.innerHTML =
     `<div class="dash tagpage">${back}<h1>${esc(tag.name)}</h1><p class="tagdef">${esc(tag.definition)}</p>` +
     `<p class="note">${esc(cur.label("tag_terms"))}: ${esc(tag.terms.join(", "))}</p>` +
@@ -30,6 +28,9 @@ export async function renderTagPage(ctx, id) {
       .map(
         (e) =>
           `<li><a href="${articleHref(e.id)}">${esc(e.headline)}</a>` +
+          (store.isTeacher() && e.status !== "approved"
+            ? `<span class="status ${esc(e.status)}">${esc(cur.status(e.status).label)}</span> `
+            : "") +
           `<span class="note">${esc(cur.label("source_line", { source: e.source, date: fmtDate(e.published) }))}</span></li>`,
       )
       .join("") +

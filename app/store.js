@@ -46,6 +46,9 @@ export async function init() {
 export const isTeacher = () => !!state.teacherKey;
 
 // ---------------------------------------------------------------- teacher session
+// Students get the tags of published articles; a teacher gets those of every article.
+export const tags = () => (isTeacher() ? state.teacherIndex.tags : state.tags) || {};
+
 // Throws unless this is the department password of the published site.
 export async function checkPassword(password) {
   await deriveKey(password, await getJson("teacher/key.json"));
