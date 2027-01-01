@@ -126,5 +126,5 @@ export function renderHome(ctx) {
     ctx.render();
   };
   renderCards(ctx);
-  document.title = `${cur.config.site.name}: ${cur.config.site.home_title}`;
+  document.title = cur.config.site.search_title;
 }
