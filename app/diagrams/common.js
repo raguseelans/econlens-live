@@ -6,7 +6,6 @@ export const T = (text) => ({ text });
 export const at = (x, y) => ({ x, y });
 export const plain = (name, sub) => name + (sub === undefined ? "" : sub);
 export const dirOf = (a, b) => (b > a + 1e-9 ? "up" : b < a - 1e-9 ? "down" : "same");
-export const swing = (a, b) => (b >= a ? "up" : "down");
 
 export const market = (L) => ({ x: L("dg_axis_quantity"), y: L("dg_axis_price") });
 export const macro = (L) => ({ x: L("dg_axis_real_gdp"), y: L("dg_axis_price_level") });

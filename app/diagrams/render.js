@@ -91,7 +91,7 @@ const pts = (poly) => poly.map((p) => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1
 const data = (stage, extra = "", gone) =>
   ` data-s="${stage || 0}"${gone !== undefined ? ` data-gone="${gone}"` : ""}${extra}`;
 
-export function figureSvg(fig, uid, ui) {
+export function figureSvg(fig, uid) {
   const last = fig.captions.length - 1;
   // an element that goes away at a later step (a profit competed away) is already gone on the finished figure
   const gone = (e) => (e.gone !== undefined && e.gone <= last ? " gone" : "");
@@ -255,12 +255,12 @@ export function figureHtml(fig, ui) {
     ? `<div class="dgpanels">${panels
         .map(
           (p, i) =>
-            `<div class="dgpanel1">${p.title ? `<p class="dgptitle">${esc(p.title)}</p>` : ""}${figureSvg({ ...p, captions: fig.captions, alt: i === 0 ? fig.alt : p.title || "" }, `${uid}-${i}`, ui)}</div>`,
+            `<div class="dgpanel1">${p.title ? `<p class="dgptitle">${esc(p.title)}</p>` : ""}${figureSvg({ ...p, captions: fig.captions, alt: i === 0 ? fig.alt : p.title || "" }, `${uid}-${i}`)}</div>`,
         )
         .join("")}</div>`
     : fig.nodes
       ? flowSvg(fig, uid)
-      : figureSvg(fig, uid, ui);
+      : figureSvg(fig, uid);
   return (
     `<figure class="dgfig${panels ? " multi" : ""}" data-last="${last}" data-captions="${esc(JSON.stringify(fig.captions))}">` +
     drawing +
