@@ -208,7 +208,7 @@ const AR_M = line(95, -0.9),
 const arM = (q) => 95 - 0.9 * q;
 const mrM = (q) => 95 - 1.8 * q;
 
-function monopoly(L) {
+function monopoly(L, keys = ["dg_mono_0", "dg_mono_1", "dg_mono_2"]) {
   const q = solveRising((x) => MC(x) - mrM(x), 0, 1, 100);
   const pm = arM(q),
     c = ATC(q);
@@ -243,7 +243,7 @@ function monopoly(L) {
         { what: "MR is twice as steep as the straight demand curve", a: MR_M.m, b: 2 * AR_M.m },
         { what: "the price is above average cost (supernormal profit)", a: pm > c ? 1 : 0, b: 1 },
       ],
-      captions: [L("dg_mono_0", nm), L("dg_mono_1", nm), L("dg_mono_2", nm)],
+      captions: keys.map((k) => L(k, nm)),
     },
     nm,
   );
@@ -537,7 +537,8 @@ function kinked(L) {
 export const FIRM_SCENARIOS = {
   "firm.cost_curves": costCurves,
   ...Object.fromEntries(Object.keys(PC).map((id) => [id, (L) => perfect(L, id)])),
-  "firm.monopoly": monopoly,
+  "firm.monopoly": (L) => monopoly(L),
+  "firm.collusive_oligopoly": (L) => monopoly(L, ["dg_cartel_0", "dg_cartel_1", "dg_cartel_2"]),
   "firm.monopoly_welfare_loss": monopolyWelfare,
   "firm.monopolistic_competition_short_run": (L) =>
     monopolisticCompetition(L, "firm.monopolistic_competition_short_run"),
