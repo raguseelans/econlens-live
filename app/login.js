@@ -10,7 +10,7 @@ export const tidyCode = (code) => code.trim().toLowerCase();
 // The script's address, if the site was published with it.
 async function scriptAddress() {
   try {
-    const response = await fetch("config/login.json", { cache: "no-cache" });
+    const response = await fetch("/config/login.json", { cache: "no-cache" });
     const url = response.ok ? (await response.json()).script : null;
     return url && publisher.validAddress(url) ? url : null;
   } catch (e) {

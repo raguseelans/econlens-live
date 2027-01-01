@@ -12,7 +12,7 @@ let globeAt = null; // where the globe is drawn and how large, so it can be redr
 const script = (name) =>
   new Promise((done, fail) => {
     const el = document.createElement("script");
-    el.src = "vendor/" + name;
+    el.src = "/vendor/" + name;
     el.async = false;
     el.onload = done;
     el.onerror = fail;

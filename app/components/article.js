@@ -189,7 +189,13 @@ export async function renderArticle(ctx, id) {
     // adding a step, so that Back leaves the article instead of walking through its sections.
     l.onclick = (e) => {
       e.preventDefault();
-      history.replaceState(history.state, "", l.getAttribute("href"));
+      // An article's own page keeps its address and adds the section.
+      const own = location.pathname.startsWith("/a/");
+      history.replaceState(
+        history.state,
+        "",
+        own ? "#" + l.dataset.scroll : l.getAttribute("href"),
+      );
       jumpToSection(l.dataset.scroll);
     };
   });
@@ -200,5 +206,7 @@ export async function renderArticle(ctx, id) {
   parts.forEach((p) => p.b.mount && p.b.mount(app, art, ctx));
   readSections(app);
   drawGlobe(app.querySelector("header.hero .vbg"), { size: 1 });
-  document.title = `${art.meta.headline} | ${ctx.cur.config.site.name}`;
+  document.title = [art.meta.headline, art.meta.search_term, ctx.cur.config.site.name]
+    .filter(Boolean)
+    .join(" | ");
 }

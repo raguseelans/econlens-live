@@ -1,7 +1,7 @@
 // Start-up: load the config and index, then draw whichever page the address asks for.
 import * as store from "./store.js";
 import { makeCurriculum } from "./curriculum.js";
-import { currentRoute, teacherHref } from "./router.js";
+import { currentRoute, teacherHref, tidyAddress } from "./router.js";
 import { initBack, goBack } from "./back.js";
 import { initMode } from "./theme.js";
 import { esc, focusHeading, jumpToSection } from "./util.js";
@@ -46,6 +46,9 @@ async function render(force) {
     if (route.sec) jumpToSection(route.sec);
     return;
   }
+  const published = !store.isTeacher() && store.state.index.articles.some((e) => e.id === route.id);
+  const address = tidyAddress(route, published);
+  if (address) history.replaceState(history.state, "", address);
   document.body.dataset.colour = "";
   document.body.dataset.page = route.name;
   if (shown !== null || route.name !== "home") leavePage();

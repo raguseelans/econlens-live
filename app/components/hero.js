@@ -34,7 +34,11 @@ export function heroHtml(art, ctx) {
       ? `<p class="eyebrow">${esc(theme.label)} &middot; ${esc(cur.topicTitle(m.primary))}</p>`
       : "") +
     `<h1>${esc(meta.headline)}</h1>` +
-    `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}</p>${intro}${banner}` +
+    `<p class="meta">${esc(cur.label("source_line", { source: meta.source, date: fmtDate(meta.published) }))}${status === "approved" ? ` ${esc(cur.label("reviewed"))}.` : ""}</p>` +
+    (meta.source_headline
+      ? `<p class="meta">${esc(cur.label("original_headline", { headline: meta.source_headline }))}</p>`
+      : "") +
+    `${intro}${banner}` +
     '<div class="toolbar no-print">' +
     (link
       ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(cur.label("read_full"))} &#8599;</a>`

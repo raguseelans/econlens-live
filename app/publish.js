@@ -173,7 +173,7 @@ export async function sync(quiet) {
 
 // The salt changes with every export, so a different one means the new site is being served.
 async function liveSalt() {
-  const response = await fetch("teacher/key.json", { cache: "no-store" });
+  const response = await fetch("/teacher/key.json", { cache: "no-store" });
   return (await response.json()).salt;
 }
 

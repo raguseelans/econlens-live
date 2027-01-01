@@ -20,7 +20,7 @@ let records = null; // the teacher-only article records, loaded when first opene
 let dashboard = null; // the teacher overview's facts, loaded when first opened
 
 async function getJson(path) {
-  const r = await fetch(path, { cache: "no-cache" });
+  const r = await fetch(`/${path}`, { cache: "no-cache" });
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }

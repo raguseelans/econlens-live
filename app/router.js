@@ -2,6 +2,11 @@
 // Any other address falls back to the home page.
 
 export function currentRoute() {
+  // "/a/<id>/" is an article's own page ("#sec-<name>" is one of its sections), until a "#/..." link moves on.
+  const own = /^\/a\/([^/]+)\/(?:index\.html)?$/.exec(location.pathname || "");
+  const at = own && /^(?:#|#(sec-[\w-]+))?$/.exec(location.hash);
+  if (at)
+    return { name: "article", id: decodeURIComponent(own[1]), ...(at[1] ? { sec: at[1] } : {}) };
   // "#/a/<id>" is an article; "#/a/<id>/sec-<name>" is the same article, scrolled to one of its sections.
   const art = /^#\/a\/([^/]+)(?:\/(sec-[\w-]+))?$/.exec(location.hash);
   if (art)
@@ -61,6 +66,18 @@ export function loginHref(from) {
 
 export function suggestionsHref(id, field) {
   return "#/teacher/suggestions" + (id ? `/${encodeURIComponent(id)}/${field}` : "");
+}
+
+// The address bar for what is on screen: a published article shows its own page's address, and everything else
+// is a "#/..." address at the top of the site. Null when the address is already right.
+export function tidyAddress(route, published) {
+  const now = location.pathname + location.hash;
+  let want = null;
+  if (route.name === "article" && published && !route.sec)
+    want = `/a/${encodeURIComponent(route.id)}/`;
+  else if (location.pathname.startsWith("/a/") && location.hash.startsWith("#/") && !route.sec)
+    want = "/" + location.hash;
+  return want && want !== now ? want : null;
 }
 
 export function homeHref() {
