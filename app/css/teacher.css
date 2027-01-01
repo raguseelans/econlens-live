@@ -505,6 +505,29 @@ body.not-owner [data-owner]:not([aria-current]) {
 .story-url {
   overflow-wrap: anywhere;
 }
+.tsugg-stories {
+  list-style: none;
+  padding: 0;
+}
+.tsugg-stories li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px 16px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.tsugg-stories li > div {
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+}
+.tsugg-stories p {
+  margin: 0 0 4px;
+}
+.sugg-title {
+  font-weight: 700;
+}
 
 /* the Suggestions page: a list, and the suggested wording beside what is there now */
 .tside .tsugg {

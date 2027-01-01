@@ -30,18 +30,44 @@ export function storyHtml(cur, story) {
     const state = stage === "done" || i < at ? "done" : i === at ? "now" : "later";
     return `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}>${esc(cur.label(NAMES[step]))}</li>`;
   }).join("");
+  const stopped = stage === "failed" || stage === "rejected";
   const note =
-    stage === "failed"
-      ? `<p class="err">${esc(cur.label("story_failed"))} ${out(story.link, cur.label("story_see_why"))}</p>`
-      : stage === "done"
-        ? `<p>${esc(cur.label("story_ready"))}</p><button type="button" class="btn primary" id="sreload">${esc(cur.label("story_reload"))}</button>`
-        : `<p class="tnote">${esc(cur.label(story.late ? "story_late" : "story_working"))}</p>`;
+    stage === "rejected"
+      ? `<p>${esc(cur.label("story_rejected"))} ${esc(story.reason || "")}</p>`
+      : stage === "failed"
+        ? `<p class="err">${esc(cur.label("story_failed"))} ${out(story.link, cur.label("story_see_why"))}</p>`
+        : stage === "done"
+          ? `<p>${esc(cur.label("story_ready"))}</p><button type="button" class="btn primary" id="sreload">${esc(cur.label("story_reload"))}</button>`
+          : `<p class="tnote">${esc(cur.label(story.late ? "story_late" : "story_working"))}</p>`;
   return (
     `<section class="tcard"><p class="story-url">${out(story.url, story.url)}</p>` +
-    (stage === "failed" ? "" : `<ol class="tsteps">${steps}</ol>`) +
+    (stopped ? "" : `<ol class="tsteps">${steps}</ol>`) +
     note +
     `<p>${out(story.session, cur.label("story_session"))} ` +
     `<button type="button" class="linkbtn inline" id="sclear">${esc(cur.label("story_clear"))}</button></p></section>`
+  );
+}
+
+// The daily task's suggestions. `busy` while a story is being written, as only one runs at a time.
+export function suggestHtml(cur, stories, busy) {
+  const rows = stories
+    .map((s, i) => {
+      const count = s.articles
+        ? `${cur.label("story_topic_have")} ${Number(s.articles)}`
+        : cur.label("story_topic_none");
+      return (
+        `<li><div><p class="sugg-title">${out(s.url, s.title) || esc(s.title)}</p>` +
+        `<p class="tnote">${esc(s.source)} · ${esc(s.published)}</p>` +
+        `<p><strong>${esc(s.topic)}</strong> · ${esc(count)}</p><p>${esc(s.why)}</p></div>` +
+        `<button type="button" class="btn" data-i="${i}"${busy ? " disabled" : ""}>${esc(cur.label("story_add"))}</button></li>`
+      );
+    })
+    .join("");
+  return (
+    `<h2>${esc(cur.label("story_suggest_title"))}</h2>` +
+    (rows
+      ? `<ul class="tsugg-stories">${rows}</ul>`
+      : `<p class="tnote">${esc(cur.label("story_suggest_none"))}</p>`)
   );
 }
 
@@ -78,12 +104,39 @@ export function renderStories(ctx) {
     `${heading}<form id="sadd" class="tadd"><input name="url" type="url" maxlength="500" required autocomplete="off" aria-label="${esc(cur.label("story_link"))}" placeholder="${esc(cur.label("story_link"))}">` +
       `<button class="btn primary" type="submit">${esc(cur.label("story_add"))}</button></form>` +
       `<p class="tnote">${esc(cur.label("story_again_hint"))}</p>` +
-      `<p class="tnote" id="sstate" role="status"></p><div id="sbody"></div>`,
+      `<p class="tnote" id="sstate" role="status"></p><div id="sbody"></div><section id="ssugg"></section>`,
   );
   const form = app.querySelector("#sadd"),
     note = app.querySelector("#sstate"),
-    body = app.querySelector("#sbody");
+    body = app.querySelector("#sbody"),
+    sugg = app.querySelector("#ssugg");
   const here = () => currentRoute().page === "stories" && body.isConnected;
+
+  let list = null, // null until it has been fetched
+    busy = false;
+  const drawList = () => {
+    if (!list) return;
+    sugg.innerHTML = suggestHtml(cur, list, busy);
+    sugg.querySelectorAll("button[data-i]").forEach((button) => {
+      button.onclick = async () => {
+        button.disabled = true;
+        note.textContent = cur.label("story_starting");
+        form.scrollIntoView({ block: "nearest" });
+        if (!(await ask({ action: "story", url: list[button.dataset.i].url })))
+          button.disabled = false;
+      };
+    });
+  };
+  const loadList = async () => {
+    const reply = await publisher.manage({ action: "suggestions" });
+    if (!here()) return;
+    if (!reply.ok) {
+      sugg.innerHTML = `<p class="err">${esc(reply.why)}</p>`;
+      return;
+    }
+    list = reply.stories;
+    drawList();
+  };
 
   const ask = async (request) => {
     clearTimeout(timer);
@@ -98,12 +151,16 @@ export function renderStories(ctx) {
     }
     note.textContent = "";
     const story = reply.story;
+    busy = !!story && !["done", "failed", "rejected"].includes(story.stage);
+    if (story && list && ["done", "rejected"].includes(story.stage))
+      list = list.filter((s) => s.url !== story.url);
+    drawList();
     body.innerHTML = storyHtml(cur, story);
     const clear = body.querySelector("#sclear");
     if (clear) clear.onclick = () => ask({ action: "storyClear" });
     const reload = body.querySelector("#sreload");
     if (reload) reload.onclick = () => location.reload();
-    if (story && story.stage !== "done" && story.stage !== "failed")
+    if (story && !["done", "failed", "rejected"].includes(story.stage))
       timer = setTimeout(() => here() && ask({ action: "storyStatus" }), WAIT_MS);
     return true;
   };
@@ -118,5 +175,5 @@ export function renderStories(ctx) {
     if (await ask({ action: "story", url: form.elements.url.value.trim() })) form.reset();
     button.disabled = false;
   };
-  ask({ action: "storyStatus" });
+  ask({ action: "storyStatus" }).then(loadList);
 }
