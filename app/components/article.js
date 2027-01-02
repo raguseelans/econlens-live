@@ -10,28 +10,6 @@ import { esc, jumpToSection } from "../util.js";
 let stopSpy = null;
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
-const firstSentence = (text = "") => (text.trim().match(/^.*?[.?!](?=\s|$)/) || [text.trim()])[0];
-
-// The first three names in a section, then how many more there are.
-function someOf(body, selector, ctx) {
-  const all = [...body.querySelectorAll(selector)].map((el) =>
-    (el.firstChild || el).textContent.trim(),
-  );
-  if (all.length <= 3) return all.join(", ");
-  return ctx.cur.label("teaser_more", { list: all.slice(0, 3).join(", "), n: all.length - 3 });
-}
-
-// The one sentence that shows under a heading when you hover over it.
-const TEASERS = {
-  summary: (body) => firstSentence(body.querySelector(":scope > p")?.textContent),
-  data: (body) => body.querySelector("h3")?.textContent || "",
-  theory: (body, ctx) => someOf(body, ".tiles li", ctx),
-  terms: (body, ctx) => someOf(body, "dt", ctx),
-  practice: (body, ctx) => ctx.cur.label("teaser_practice"),
-  discuss: (body) => firstSentence(body.querySelector(".discuss")?.textContent),
-  related: (body, ctx) => someOf(body, "ul.related a", ctx),
-};
-
 // Every section is a heading you tap to open and tap again to close: all start closed, and opening one leaves the
 // others as they are. The text is all still there (and prints open). A link to a section, or a pill in the contents
 // bar, opens it.
@@ -52,12 +30,10 @@ function foldSections(app, art, ctx, parts) {
       : ctx.cur.label("fold_read", { n: Math.max(1, Math.ceil(words(body.textContent) / 200)) });
     const title = h2.textContent;
     h2.innerHTML =
-      '<button type="button" class="foldbtn" aria-expanded="false"><span class="fx"><span class="ft"></span>' +
-      '<span class="fp" aria-hidden="true"><span></span></span></span><span class="fm"></span></button>';
+      '<button type="button" class="foldbtn" aria-expanded="false"><span class="ft"></span><span class="fm"></span></button>';
     const btn = h2.firstChild;
     btn.setAttribute("aria-controls", body.id);
     btn.querySelector(".ft").textContent = title;
-    btn.querySelector(".fp > span").textContent = TEASERS[b.id]?.(body, ctx) || "";
     const f = { sec, body, btn };
     f.set = (open) => {
       body.hidden = !open;

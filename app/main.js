@@ -95,6 +95,9 @@ async function render(force) {
   if (route.name === "home") drawMast();
 }
 
+// the loading wordmark, set up in index.html
+const booted = () => document.documentElement.classList.remove("booting", "slow", "stuck");
+
 async function start() {
   initMode();
   initMotion();
@@ -104,6 +107,7 @@ async function start() {
   } catch (e) {
     document.getElementById("app").innerHTML =
       `<div class="dash"><p class="empty">${esc(e.message || "The articles could not be loaded. Please refresh the page.")}</p></div>`;
+    booted();
     return;
   }
   const site = ctx.cur.config.site;
@@ -116,7 +120,7 @@ async function start() {
     `${esc(site.name)} \u00b7 ${esc(site.tagline)} \u00b7 <a href="${privacyHref()}">${esc(ctx.cur.label("privacy_link"))}</a>`;
   document.getElementById("backbtn").onclick = goBack;
   initBack(store, render);
-  render();
+  await render().finally(booted);
 }
 
 start();

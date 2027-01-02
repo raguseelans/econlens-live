@@ -928,9 +928,6 @@ header.hero + nav.toc {
   body[data-page="article"] nav.toc a.active {
     color: var(--ink);
   }
-  .foldbtn .fx {
-    display: block;
-  }
   .foldbtn .ft {
     display: block;
     font: 700 clamp(1.2rem, 3.4vh, 1.85rem) / 1.2 var(--np-head);
@@ -943,23 +940,6 @@ header.hero + nav.toc {
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
-  }
-  .fp {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows 0.3s,
-      opacity 0.3s;
-  }
-  .fp > span {
-    overflow: hidden;
-    min-height: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    font: 400 0.85rem/1.35 var(--np-body);
-    color: var(--muted);
   }
   section.folded.opened > .foldbody {
     padding: 0 0 1.6rem 3.2rem;
@@ -1067,13 +1047,6 @@ header.hero + nav.toc {
     grid-template-rows: 1fr;
     opacity: 1;
   }
-  @media (hover: hover) {
-    body[data-page="article"] section.folded:not(.opened) .foldbtn:hover .fp,
-    body[data-page="article"] section.folded:not(.opened) .foldbtn:focus-visible .fp {
-      grid-template-rows: 1fr;
-      opacity: 1;
-    }
-  }
   @media (hover: none) {
     .related .more {
       grid-template-rows: 1fr;
@@ -1086,7 +1059,6 @@ header.hero + nav.toc {
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fp,
     .related .more {
       transition: none;
     }

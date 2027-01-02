@@ -20,15 +20,83 @@
       } catch (e) {
         document.documentElement.setAttribute("data-mode", "light");
       }
+
+      // The page stays blank until the first page is drawn. Only a slow load shows the wordmark, and a very slow or
+      // failed one says so underneath it.
+      document.documentElement.classList.add("booting");
+      setTimeout(function () {
+        document.documentElement.classList.add("slow");
+      }, 1500);
+      setTimeout(function () {
+        document.documentElement.classList.add("stuck");
+      }, 10000);
     </script>
+    <style>
+      #boot {
+        display: none;
+      }
+      html.booting #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        background: #e6e6e3;
+        color: #291c14;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      html.booting[data-mode="dark"] #boot {
+        background: #291c14;
+        color: #f2f1ed;
+      }
+      #boot svg {
+        width: min(280px, 70vw);
+        fill: currentColor;
+      }
+      #boot svg {
+        visibility: hidden;
+      }
+      html.slow #boot svg {
+        visibility: visible;
+      }
+      #boot .lens {
+        fill: #b8531a;
+      }
+      #boot p {
+        display: none;
+        margin: 0;
+        padding: 0 24px;
+      }
+      html.stuck #boot p {
+        display: block;
+      }
+    </style>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/app/css/base.css?v=c80f75bbe6" />
-    <link rel="stylesheet" href="/app/css/home.css?v=c80f75bbe6" />
-    <link rel="stylesheet" href="/app/css/article.css?v=c80f75bbe6" />
-    <link rel="stylesheet" href="/app/css/teacher.css?v=c80f75bbe6" />
-    <link rel="stylesheet" href="/app/css/shared.css?v=c80f75bbe6" />
+    <link rel="stylesheet" href="/app/css/base.css?v=c9de53ac9d" />
+    <link rel="stylesheet" href="/app/css/home.css?v=c9de53ac9d" />
+    <link rel="stylesheet" href="/app/css/article.css?v=c9de53ac9d" />
+    <link rel="stylesheet" href="/app/css/teacher.css?v=c9de53ac9d" />
+    <link rel="stylesheet" href="/app/css/shared.css?v=c9de53ac9d" />
   </head>
   <body>
+    <div id="boot" class="no-print">
+      <svg viewBox="0 -710 4193 730" role="img" aria-label="Loading">
+        <path
+          d="M541 0H39V-114H109V-536H39V-650H535L555 -460L441 -450L421 -536H243V-383H517V-270H243V-114H427L447 -200L561 -190ZM1038 -168Q1031 -106 984 -48Q938 10 829 10Q731 10 668 -47Q604 -104 604 -218Q604 -338 673 -399Q742 -460 840 -460Q877 -460 920 -450Q962 -441 1003 -419L1023 -282L920 -271L905 -345Q866 -358 837 -358Q796 -358 767 -326Q738 -295 738 -224Q738 -92 841 -92Q917 -92 930 -188ZM1547 -225Q1547 -118 1477 -54Q1407 10 1299 10Q1195 10 1130 -50Q1064 -111 1064 -220Q1064 -319 1124 -390Q1184 -461 1306 -461Q1428 -461 1488 -390Q1547 -320 1547 -225ZM1414 -229Q1414 -298 1382 -330Q1350 -362 1304 -362Q1254 -362 1226 -326Q1197 -291 1197 -227Q1197 -169 1224 -129Q1250 -89 1303 -89Q1353 -89 1384 -126Q1414 -164 1414 -229ZM2138 0H1889V-97H1949V-254Q1949 -312 1930 -337Q1910 -362 1872 -362Q1826 -362 1801 -334Q1776 -305 1775 -259V-97H1835V0H1586V-97H1646V-353H1581V-451H1775V-382Q1820 -460 1920 -460Q1984 -460 2031 -422Q2078 -384 2078 -304V-97H2138Z"
+        />
+        <path
+          class="lens"
+          d="M2667 0H2179V-114H2249V-536H2179V-650H2474V-536H2383V-114H2553L2573 -240L2687 -230ZM3151 -142Q3146 -82 3092 -36Q3038 10 2941 10Q2840 10 2774 -47Q2709 -104 2709 -217Q2709 -321 2768 -390Q2828 -460 2935 -460Q3029 -460 3088 -406Q3146 -352 3147 -264Q3147 -231 3140 -199H2844Q2855 -92 2950 -92Q3002 -92 3020 -117Q3039 -142 3043 -162ZM3014 -274Q3018 -308 3000 -338Q2981 -368 2935 -368Q2895 -368 2873 -342Q2851 -316 2845 -274ZM3742 0H3493V-97H3553V-254Q3553 -312 3534 -337Q3514 -362 3476 -362Q3430 -362 3405 -334Q3380 -305 3379 -259V-97H3439V0H3190V-97H3250V-353H3185V-451H3379V-382Q3424 -460 3524 -460Q3588 -460 3635 -422Q3682 -384 3682 -304V-97H3742ZM4179 -138Q4179 -63 4120 -26Q4060 10 3965 10Q3916 10 3866 -0Q3817 -11 3772 -34L3790 -160L3890 -149V-93Q3908 -87 3928 -86Q3948 -84 3958 -84Q3995 -84 4022 -96Q4049 -108 4049 -132Q4049 -161 4008 -170Q3967 -179 3913 -188Q3859 -197 3818 -225Q3777 -253 3777 -320Q3777 -403 3842 -432Q3906 -460 3975 -460Q4065 -460 4144 -419L4155 -304L4055 -293L4047 -356Q4014 -367 3976 -367Q3951 -367 3934 -356Q3916 -346 3916 -324Q3916 -295 3956 -286Q3995 -276 4048 -267Q4100 -258 4140 -230Q4179 -203 4179 -138Z"
+        />
+      </svg>
+      <p>This is taking a while. Check your connection and refresh the page.</p>
+    </div>
     <div id="progress" class="progress no-print" aria-hidden="true"></div>
     <div id="mast" class="mast no-print"></div>
     <header class="topbar no-print">
@@ -66,7 +134,7 @@
       </p></noscript
     >
 
-    <script type="importmap">{"imports": {"/app/analytics.js": "/app/analytics.js?v=c80f75bbe6", "/app/back.js": "/app/back.js?v=c80f75bbe6", "/app/blocks/data.js": "/app/blocks/data.js?v=c80f75bbe6", "/app/blocks/discuss.js": "/app/blocks/discuss.js?v=c80f75bbe6", "/app/blocks/index.js": "/app/blocks/index.js?v=c80f75bbe6", "/app/blocks/practice.js": "/app/blocks/practice.js?v=c80f75bbe6", "/app/blocks/related.js": "/app/blocks/related.js?v=c80f75bbe6", "/app/blocks/summary.js": "/app/blocks/summary.js?v=c80f75bbe6", "/app/blocks/terms.js": "/app/blocks/terms.js?v=c80f75bbe6", "/app/blocks/theory.js": "/app/blocks/theory.js?v=c80f75bbe6", "/app/charts/bar.js": "/app/charts/bar.js?v=c80f75bbe6", "/app/charts/parts.js": "/app/charts/parts.js?v=c80f75bbe6", "/app/charts/scale.js": "/app/charts/scale.js?v=c80f75bbe6", "/app/charts/table.js": "/app/charts/table.js?v=c80f75bbe6", "/app/charts/trend.js": "/app/charts/trend.js?v=c80f75bbe6", "/app/components/article.js": "/app/components/article.js?v=c80f75bbe6", "/app/components/chrome.js": "/app/components/chrome.js?v=c80f75bbe6", "/app/components/digest.js": "/app/components/digest.js?v=c80f75bbe6", "/app/components/editor.js": "/app/components/editor.js?v=c80f75bbe6", "/app/components/goals.js": "/app/components/goals.js?v=c80f75bbe6", "/app/components/hero.js": "/app/components/hero.js?v=c80f75bbe6", "/app/components/home.js": "/app/components/home.js?v=c80f75bbe6", "/app/components/login-page.js": "/app/components/login-page.js?v=c80f75bbe6", "/app/components/overview.js": "/app/components/overview.js?v=c80f75bbe6", "/app/components/planner-pages.js": "/app/components/planner-pages.js?v=c80f75bbe6", "/app/components/privacy.js": "/app/components/privacy.js?v=c80f75bbe6", "/app/components/records.js": "/app/components/records.js?v=c80f75bbe6", "/app/components/sitenav.js": "/app/components/sitenav.js?v=c80f75bbe6", "/app/components/story-page.js": "/app/components/story-page.js?v=c80f75bbe6", "/app/components/suggestions-page.js": "/app/components/suggestions-page.js?v=c80f75bbe6", "/app/components/tagpage.js": "/app/components/tagpage.js?v=c80f75bbe6", "/app/components/teacher-shell.js": "/app/components/teacher-shell.js?v=c80f75bbe6", "/app/components/teacher.js": "/app/components/teacher.js?v=c80f75bbe6", "/app/components/teachers.js": "/app/components/teachers.js?v=c80f75bbe6", "/app/components/theorypage.js": "/app/components/theorypage.js?v=c80f75bbe6", "/app/components/topics.js": "/app/components/topics.js?v=c80f75bbe6", "/app/crypto.js": "/app/crypto.js?v=c80f75bbe6", "/app/curriculum.js": "/app/curriculum.js?v=c80f75bbe6", "/app/diagrams/common.js": "/app/diagrams/common.js?v=c80f75bbe6", "/app/diagrams/dev.js": "/app/diagrams/dev.js?v=c80f75bbe6", "/app/diagrams/econ.js": "/app/diagrams/econ.js?v=c80f75bbe6", "/app/diagrams/extra.js": "/app/diagrams/extra.js?v=c80f75bbe6", "/app/diagrams/firm.js": "/app/diagrams/firm.js?v=c80f75bbe6", "/app/diagrams/geometry.js": "/app/diagrams/geometry.js?v=c80f75bbe6", "/app/diagrams/index.js": "/app/diagrams/index.js?v=c80f75bbe6", "/app/diagrams/labour.js": "/app/diagrams/labour.js?v=c80f75bbe6", "/app/diagrams/markets.js": "/app/diagrams/markets.js?v=c80f75bbe6", "/app/diagrams/multi.js": "/app/diagrams/multi.js?v=c80f75bbe6", "/app/diagrams/phillips.js": "/app/diagrams/phillips.js?v=c80f75bbe6", "/app/diagrams/policy.js": "/app/diagrams/policy.js?v=c80f75bbe6", "/app/diagrams/render.js": "/app/diagrams/render.js?v=c80f75bbe6", "/app/diagrams/scenarios.js": "/app/diagrams/scenarios.js?v=c80f75bbe6", "/app/diagrams/theory.js": "/app/diagrams/theory.js?v=c80f75bbe6", "/app/diagrams/trade.js": "/app/diagrams/trade.js?v=c80f75bbe6", "/app/drafts.js": "/app/drafts.js?v=c80f75bbe6", "/app/factcheck.js": "/app/factcheck.js?v=c80f75bbe6", "/app/homework.js": "/app/homework.js?v=c80f75bbe6", "/app/login.js": "/app/login.js?v=c80f75bbe6", "/app/main.js": "/app/main.js?v=c80f75bbe6", "/app/motion.js": "/app/motion.js?v=c80f75bbe6", "/app/planner.js": "/app/planner.js?v=c80f75bbe6", "/app/popover.js": "/app/popover.js?v=c80f75bbe6", "/app/progress.js": "/app/progress.js?v=c80f75bbe6", "/app/publish.js": "/app/publish.js?v=c80f75bbe6", "/app/reader.js": "/app/reader.js?v=c80f75bbe6", "/app/router.js": "/app/router.js?v=c80f75bbe6", "/app/store.js": "/app/store.js?v=c80f75bbe6", "/app/suggestions.js": "/app/suggestions.js?v=c80f75bbe6", "/app/theme.js": "/app/theme.js?v=c80f75bbe6", "/app/theory-match.js": "/app/theory-match.js?v=c80f75bbe6", "/app/util.js": "/app/util.js?v=c80f75bbe6", "/app/worddiff.js": "/app/worddiff.js?v=c80f75bbe6"}}</script>
-    <script type="module" src="/app/main.js?v=c80f75bbe6"></script>
+    <script type="importmap">{"imports": {"/app/analytics.js": "/app/analytics.js?v=c9de53ac9d", "/app/back.js": "/app/back.js?v=c9de53ac9d", "/app/blocks/data.js": "/app/blocks/data.js?v=c9de53ac9d", "/app/blocks/discuss.js": "/app/blocks/discuss.js?v=c9de53ac9d", "/app/blocks/index.js": "/app/blocks/index.js?v=c9de53ac9d", "/app/blocks/practice.js": "/app/blocks/practice.js?v=c9de53ac9d", "/app/blocks/related.js": "/app/blocks/related.js?v=c9de53ac9d", "/app/blocks/summary.js": "/app/blocks/summary.js?v=c9de53ac9d", "/app/blocks/terms.js": "/app/blocks/terms.js?v=c9de53ac9d", "/app/blocks/theory.js": "/app/blocks/theory.js?v=c9de53ac9d", "/app/charts/bar.js": "/app/charts/bar.js?v=c9de53ac9d", "/app/charts/parts.js": "/app/charts/parts.js?v=c9de53ac9d", "/app/charts/scale.js": "/app/charts/scale.js?v=c9de53ac9d", "/app/charts/table.js": "/app/charts/table.js?v=c9de53ac9d", "/app/charts/trend.js": "/app/charts/trend.js?v=c9de53ac9d", "/app/components/article.js": "/app/components/article.js?v=c9de53ac9d", "/app/components/chrome.js": "/app/components/chrome.js?v=c9de53ac9d", "/app/components/digest.js": "/app/components/digest.js?v=c9de53ac9d", "/app/components/editor.js": "/app/components/editor.js?v=c9de53ac9d", "/app/components/goals.js": "/app/components/goals.js?v=c9de53ac9d", "/app/components/hero.js": "/app/components/hero.js?v=c9de53ac9d", "/app/components/home.js": "/app/components/home.js?v=c9de53ac9d", "/app/components/login-page.js": "/app/components/login-page.js?v=c9de53ac9d", "/app/components/overview.js": "/app/components/overview.js?v=c9de53ac9d", "/app/components/planner-pages.js": "/app/components/planner-pages.js?v=c9de53ac9d", "/app/components/privacy.js": "/app/components/privacy.js?v=c9de53ac9d", "/app/components/records.js": "/app/components/records.js?v=c9de53ac9d", "/app/components/sitenav.js": "/app/components/sitenav.js?v=c9de53ac9d", "/app/components/story-page.js": "/app/components/story-page.js?v=c9de53ac9d", "/app/components/suggestions-page.js": "/app/components/suggestions-page.js?v=c9de53ac9d", "/app/components/tagpage.js": "/app/components/tagpage.js?v=c9de53ac9d", "/app/components/teacher-shell.js": "/app/components/teacher-shell.js?v=c9de53ac9d", "/app/components/teacher.js": "/app/components/teacher.js?v=c9de53ac9d", "/app/components/teachers.js": "/app/components/teachers.js?v=c9de53ac9d", "/app/components/theorypage.js": "/app/components/theorypage.js?v=c9de53ac9d", "/app/components/topics.js": "/app/components/topics.js?v=c9de53ac9d", "/app/crypto.js": "/app/crypto.js?v=c9de53ac9d", "/app/curriculum.js": "/app/curriculum.js?v=c9de53ac9d", "/app/diagrams/common.js": "/app/diagrams/common.js?v=c9de53ac9d", "/app/diagrams/dev.js": "/app/diagrams/dev.js?v=c9de53ac9d", "/app/diagrams/econ.js": "/app/diagrams/econ.js?v=c9de53ac9d", "/app/diagrams/extra.js": "/app/diagrams/extra.js?v=c9de53ac9d", "/app/diagrams/firm.js": "/app/diagrams/firm.js?v=c9de53ac9d", "/app/diagrams/geometry.js": "/app/diagrams/geometry.js?v=c9de53ac9d", "/app/diagrams/index.js": "/app/diagrams/index.js?v=c9de53ac9d", "/app/diagrams/labour.js": "/app/diagrams/labour.js?v=c9de53ac9d", "/app/diagrams/markets.js": "/app/diagrams/markets.js?v=c9de53ac9d", "/app/diagrams/multi.js": "/app/diagrams/multi.js?v=c9de53ac9d", "/app/diagrams/phillips.js": "/app/diagrams/phillips.js?v=c9de53ac9d", "/app/diagrams/policy.js": "/app/diagrams/policy.js?v=c9de53ac9d", "/app/diagrams/render.js": "/app/diagrams/render.js?v=c9de53ac9d", "/app/diagrams/scenarios.js": "/app/diagrams/scenarios.js?v=c9de53ac9d", "/app/diagrams/theory.js": "/app/diagrams/theory.js?v=c9de53ac9d", "/app/diagrams/trade.js": "/app/diagrams/trade.js?v=c9de53ac9d", "/app/drafts.js": "/app/drafts.js?v=c9de53ac9d", "/app/factcheck.js": "/app/factcheck.js?v=c9de53ac9d", "/app/homework.js": "/app/homework.js?v=c9de53ac9d", "/app/login.js": "/app/login.js?v=c9de53ac9d", "/app/main.js": "/app/main.js?v=c9de53ac9d", "/app/motion.js": "/app/motion.js?v=c9de53ac9d", "/app/planner.js": "/app/planner.js?v=c9de53ac9d", "/app/popover.js": "/app/popover.js?v=c9de53ac9d", "/app/progress.js": "/app/progress.js?v=c9de53ac9d", "/app/publish.js": "/app/publish.js?v=c9de53ac9d", "/app/reader.js": "/app/reader.js?v=c9de53ac9d", "/app/router.js": "/app/router.js?v=c9de53ac9d", "/app/store.js": "/app/store.js?v=c9de53ac9d", "/app/suggestions.js": "/app/suggestions.js?v=c9de53ac9d", "/app/theme.js": "/app/theme.js?v=c9de53ac9d", "/app/theory-match.js": "/app/theory-match.js?v=c9de53ac9d", "/app/util.js": "/app/util.js?v=c9de53ac9d", "/app/worddiff.js": "/app/worddiff.js?v=c9de53ac9d"}}</script>
+    <script type="module" src="/app/main.js?v=c9de53ac9d"></script>
   </body>
 </html>

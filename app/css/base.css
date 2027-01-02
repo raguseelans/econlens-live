@@ -1187,7 +1187,6 @@ html[data-mode="dark"] {
 }
 @media print {
   .vbg,
-  .fp,
   .related .more {
     display: none !important;
   }
